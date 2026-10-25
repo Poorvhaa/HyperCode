@@ -18,6 +18,7 @@ import { competitiveEdgeAugmentationContentEn, competitiveEdgeAugmentationFaqs }
 import { enterpriseDigitalTransformationContentEn, enterpriseDigitalTransformationFaqs } from './articles/enterprise-digital-transformation-strategy-content';
 import { erpSoftwareDevelopmentContentEn, erpSoftwareDevelopmentFaqs } from './articles/erp-software-development-services-benefits-content';
 import { itStaffAugmentationCompanyContentEn, itStaffAugmentationCompanyFaqs } from './articles/it-staff-augmentation-company-benefits-content';
+import { whatIsAnErpSystemContentEn, whatIsAnErpSystemFaqs } from './articles/what-is-an-erp-system-content';
 
 export interface ArticleFaq {
   question: string;
@@ -92,6 +93,8 @@ export const ARTICLE_IMAGES: Record<string, string> = {
     '/images/articles/competitive-edge-of-it-staff-augmentation-firms.webp',
     'enterprise-digital-transformation-strategy':
     '/images/articles/enterprise-digital-transformation-strategy.webp',
+  'what-is-an-erp-system':
+    '/images/articles/what-is-an-erp-system.webp',
   'it-staff-augmentation-company-benefits':
     '/images/articles/it-staff-augmentation-company-benefits.webp',
   'erp-software-development-services-benefits':
@@ -155,6 +158,10 @@ export const ARTICLE_ALT_TEXTS: Record<string, Record<string, string>> = {
     'enterprise-digital-transformation-strategy': {
     en: 'Executive digital transformation leadership and enterprise architecture team collaborating around a multi-pillar digital roadmap display, cloud architecture pipelines, and performance scorecards',
   },
+  'what-is-an-erp-system': {
+    en: 'Modern cloud ERP enterprise architecture diagram showing a central data core connecting finance, supply chain, manufacturing, and analytics modules.',
+    es: 'Diagrama de arquitectura empresarial de ERP en la nube que muestra un núcleo de datos central que conecta módulos de finanzas, cadena de suministro, fabricación y análisis.',
+  },
   'it-staff-augmentation-company-benefits': {
     en: 'Software engineering team working with specialized augmented technology professionals across shared development, cloud, and delivery workflows.',
     es: 'Equipo de ingeniería de software colaborando con profesionales tecnológicos especializados en flujos de desarrollo, nube y entrega.',
@@ -165,6 +172,35 @@ export const ARTICLE_ALT_TEXTS: Record<string, Record<string, string>> = {
 };
 
 export const articles: Article[] = [
+  {
+    slug: 'what-is-an-erp-system',
+    title: 'What Is an ERP System? Meaning, Modern Architecture & Enterprise Guide',
+    excerpt: 'What is an ERP system? Explore ERP meaning, core operational modules, 4-tier cloud architecture, event-driven integration fabrics, and modernization strategies.',
+    date: 'October 25, 2026',
+    category: 'Software Development',
+    readTime: '12 min read',
+    author: {
+      name: 'HyperCode',
+      role: 'Enterprise Architecture & Technology Consulting',
+      avatar: '/placeholder-user.jpg',
+      bio: 'HyperCode is a Schaumburg, Illinois-based technology consulting and engineering company founded in 2014.'
+    },
+    related: [
+      'erp-software-development-services-benefits',
+      'enterprise-digital-transformation-strategy',
+      'enterprise-software-development-modernizing-core-systems'
+    ],
+    content: whatIsAnErpSystemContentEn,
+    image: ARTICLE_IMAGES['what-is-an-erp-system'],
+    imageAlt: ARTICLE_ALT_TEXTS['what-is-an-erp-system'].en,
+    faqs: whatIsAnErpSystemFaqs,
+    seoTitle: 'What Is an ERP System? Meaning, Architecture & Guide | HyperCode',
+    seoDescription: 'What is an ERP system? Learn ERP meaning, core modules, modern cloud architecture, integrations, business benefits, AI trends, and ERP modernization considerations.',
+    ctaHeading: 'Ready to Modernize Your Enterprise ERP Architecture?',
+    ctaBody: 'HyperCode deploys dedicated systems architects and cloud engineering squads to design, decouple, and modernize mission-critical ERP platforms with minimal disruption.',
+    publishedIso: '2026-10-25',
+    modifiedIso: '2026-10-25',
+  },
   {
     slug: 'it-staff-augmentation-company-benefits',
     title: 'IT Staff Augmentation Company: How Businesses Scale Technical Teams',

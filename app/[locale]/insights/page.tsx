@@ -64,7 +64,8 @@ export default async function InsightsPage({ params }: Props) {
     'competitive-edge-of-it-staff-augmentation-firms',
     'enterprise-digital-transformation-strategy',
   'erp-software-development-services-benefits',
-    'it-staff-augmentation-company-benefits'
+    'it-staff-augmentation-company-benefits',
+    'what-is-an-erp-system'
   ]);
 
   // Fetch published articles from Supabase

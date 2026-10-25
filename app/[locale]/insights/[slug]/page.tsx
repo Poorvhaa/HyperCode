@@ -34,7 +34,8 @@ const ALLOWED_ARTICLE_SLUGS = new Set([
   'competitive-edge-of-it-staff-augmentation-firms',
   'enterprise-digital-transformation-strategy',
   'erp-software-development-services-benefits',
-  'it-staff-augmentation-company-benefits'
+  'it-staff-augmentation-company-benefits',
+  'what-is-an-erp-system'
 ]);
 
 async function fetchArticle(slug: string, locale: string) {
