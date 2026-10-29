@@ -98,7 +98,7 @@ export function CapabilityExplorer() {
                 onClick={() => selectCapability(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  'group flex w-full min-w-0 items-center gap-4 border-b border-white/[0.08] py-4 text-left transition-colors duration-200',
+                  'group flex w-full min-w-0 items-center gap-4 border-b border-white/[0.08] py-3.5 text-left transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25B5FF]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1018]',
                   isActive && 'border-white/[0.14] bg-white/[0.02]',
                 )}
@@ -135,7 +135,7 @@ export function CapabilityExplorer() {
           })}
         </nav>
 
-        <div className="min-w-0">
+        <div className="min-w-0 lg:sticky lg:top-28">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeService.id}

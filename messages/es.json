@@ -1697,5 +1697,105 @@
       },
       "logoMarqueeAriaLabel": "Logotipos de clientes y socios"
     }
+  },
+  "LeadGeneration": {
+    "badge": "CONSULTA GRATUITA",
+    "heading": "Construyamos Algo Que Impulse Su Negocio",
+    "description": "Cuéntenos qué desea construir o mejorar. Nuestro equipo revisará sus requisitos y se comunicará con usted para coordinar los próximos pasos.",
+    "labels": {
+      "name": "Nombre Completo",
+      "email": "Correo Electrónico Corporativo",
+      "phone": "Número de Teléfono",
+      "optional": "(Opcional)",
+      "company": "Nombre de la Empresa",
+      "service": "Servicio de Interés",
+      "selectService": "Seleccione un servicio...",
+      "requirements": "Requisitos del Proyecto"
+    },
+    "placeholders": {
+      "name": "Ingrese su nombre completo",
+      "email": "nombre@empresa.com",
+      "phone": "+1 (555) 000-0000",
+      "company": "Nombre de la empresa",
+      "requirements": "Cuéntenos qué desea construir o mejorar..."
+    },
+    "serviceOptions": {
+      "aiGenerativeAI": "IA e IA Generativa",
+      "aiAutomationAgents": "Automatización y Agentes de IA",
+      "customSoftwareDev": "Desarrollo de Software a Medida",
+      "webDev": "Desarrollo de Sitios Web",
+      "mobileAppDev": "Desarrollo de Aplicaciones Móviles",
+      "cloudDevOps": "Cloud y DevOps",
+      "dataAnalyticsBI": "Análisis de Datos e Inteligencia de Negocios",
+      "enterpriseSoftware": "Soluciones de Software Empresarial",
+      "cybersecurity": "Ciberseguridad",
+      "itStaffing": "Selección de Personal de TI y Aumento de Personal",
+      "digitalMarketing": "Marketing Digital",
+      "otherTech": "Otro Requisito Tecnológico"
+    },
+    "cta": "Solicitar una Consulta Gratuita",
+    "submitting": "Enviando...",
+    "success": "¡Gracias! Su consulta ha sido enviada con éxito. Nuestro equipo revisará sus requisitos y se pondrá en contacto.",
+    "error": "No fue posible enviar su solicitud en este momento. Por favor, intente nuevamente o contáctenos directamente.",
+    "validation": {
+      "nameRequired": "El nombre completo es obligatorio (mínimo 2 caracteres).",
+      "nameMax": "El nombre debe tener 80 caracteres o menos.",
+      "nameInvalid": "El nombre solo puede contener letras, espacios, guiones y apóstrofes.",
+      "emailRequired": "Se requiere una dirección de correo electrónico corporativo válida.",
+      "companyRequired": "El nombre de la empresa es obligatorio (mínimo 2 caracteres).",
+      "companyInvalid": "El nombre de la empresa solo puede contener letras, números, espacios, &, y .",
+      "phoneInvalid": "El número de teléfono debe tener entre 7 y 15 dígitos.",
+      "serviceRequired": "Por favor seleccione un servicio de interés.",
+      "requirementsRequired": "Por favor proporcione los requisitos del proyecto (mínimo 20 caracteres).",
+      "requirementsMax": "Los requisitos del proyecto no pueden superar los 2000 caracteres."
+    },
+    "charCount": "{count}/2000 caracteres"
+  },
+  "ServicePortfolio": {
+    "badge": "PORTAFOLIO Y SOLUCIONES",
+    "heading": "Trabajos y Soluciones Relevantes",
+    "description": "Explore cómo nuestras capacidades de ingeniería se traducen en soluciones empresariales prácticas.",
+    "viewProject": "Ver Proyecto",
+    "technologies": "Tecnologías",
+    "category": "Categoría",
+    "noProjects": "Actualmente no hay proyectos de portafolio públicos autorizados para este servicio."
+  },
+  "ServiceInquiry": {
+    "badge": "CONSULTA DE PROYECTO",
+    "heading": "Analice Su Proyecto Con HyperCode",
+    "description": "Cuéntenos sobre sus requisitos tecnológicos y nuestro equipo le ayudará a explorar la solución adecuada.",
+    "serviceContext": "Servicio",
+    "labels": {
+      "name": "Nombre Completo",
+      "email": "Correo Electrónico Corporativo",
+      "company": "Nombre de la Empresa",
+      "phone": "Número de Teléfono",
+      "optional": "(Opcional)",
+      "requirements": "Requisitos del Proyecto"
+    },
+    "placeholders": {
+      "name": "Ingrese su nombre completo",
+      "email": "nombre@empresa.com",
+      "company": "Nombre de la empresa",
+      "phone": "+1 (555) 000-0000",
+      "requirements": "Describa los requisitos, desafíos técnicos o alcance de su proyecto..."
+    },
+    "cta": "Enviar Consulta",
+    "submitting": "Enviando...",
+    "successTitle": "Consulta Recibida",
+    "successMessage": "¡Gracias! Su consulta de proyecto ha sido recibida. Nuestro equipo revisará sus requisitos y se comunicará en breve.",
+    "error": "No fue posible enviar su consulta en este momento. Por favor, intente nuevamente o contáctenos directamente.",
+    "validation": {
+      "nameRequired": "El nombre completo es obligatorio (mínimo 2 caracteres).",
+      "nameMax": "El nombre debe tener 80 caracteres o menos.",
+      "nameInvalid": "El nombre solo puede contener letras, espacios, guiones y apóstrofes.",
+      "emailRequired": "Se requiere una dirección de correo electrónico corporativo válida.",
+      "companyRequired": "El nombre de la empresa es obligatorio (mínimo 2 caracteres).",
+      "companyInvalid": "El nombre de la empresa solo puede contener letras, números, espacios, &, y .",
+      "phoneInvalid": "El número de teléfono debe tener entre 7 y 15 dígitos.",
+      "requirementsRequired": "Por favor describa los requisitos del proyecto (mínimo 20 caracteres).",
+      "requirementsMax": "Los requisitos del proyecto no pueden superar los 2000 caracteres."
+    },
+    "charCount": "{count}/2000 caracteres"
   }
 }

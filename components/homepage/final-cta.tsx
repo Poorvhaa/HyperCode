@@ -75,7 +75,7 @@ export function FinalCTA() {
       id="consultation-section"
       data-section-theme="final-cta"
       aria-labelledby="final-cta-heading"
-      className="relative overflow-hidden border-t border-slate-300/20 bg-[#071426] text-center"
+      className="relative overflow-hidden border-t border-white/[0.08] bg-[#071426] text-center"
     >
       <div
         className="pointer-events-none absolute inset-0"
@@ -99,7 +99,7 @@ export function FinalCTA() {
             {t('heading')}
           </h2>
 
-          <div className="mt-12 flex w-full flex-col items-stretch gap-5 sm:mt-14 sm:flex-row sm:items-center sm:justify-center sm:gap-8 md:mt-16 lg:mt-20">
+          <div className="mt-8 flex w-full flex-col items-stretch gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-center sm:gap-6 md:mt-12">
             <PrimaryCTA label={t('primaryButton')} href="/consultation" />
             <SecondaryContactAction label={t('secondaryButton')} href="/contact" />
           </div>

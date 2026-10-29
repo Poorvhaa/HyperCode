@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
-import { getServiceDetails } from '@/lib/services-details';
+import { getServiceDetails, canonicalServiceSlug } from '@/lib/services-details';
+import { ServicePortfolioSection } from '@/components/service-portfolio-section';
+import { ServiceInquiryForm } from '@/components/service-inquiry-form';
 import { HeroBanner } from '@/components/hero-banner';
 import { BrandButton } from '@/components/brand-button';
 import { Link } from '@/i18n/routing';
@@ -96,6 +98,7 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
   }
 
   const isEs = locale === 'es';
+  const canonicalSlug = canonicalServiceSlug(pageKey);
 
   // Toggle FAQ Accordion
   const toggleFaq = (index: number) => {
@@ -292,6 +295,9 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
         </div>
       </section>
 
+      {/* 6. Portfolio / Relevant Work Section (Omitted cleanly if no approved work exists) */}
+      <ServicePortfolioSection serviceSlug={canonicalSlug} locale={locale} />
+
       {/* 9. FAQs Section (Accordion) */}
       <section className="section-padding bg-white border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -376,6 +382,14 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
           </div>
         </div>
       </section>
+
+      {/* 12. Service Inquiry Form */}
+      <ServiceInquiryForm
+        serviceSlug={canonicalSlug}
+        serviceTitle={activeTrans.title}
+        serviceCategory={activeTrans.categoryLabel}
+        locale={locale}
+      />
 
       {/* 10. CTA Section */}
       <section className="section-padding bg-royal-blue relative overflow-hidden text-center text-white">

@@ -10,6 +10,7 @@ const ServiceEcosystem = dynamic(() => import('@/components/homepage/service-eco
 const IndustryShowcase = dynamic(() => import('@/components/homepage/industry-showcase').then(m => m.IndustryShowcase));
 const DeliveryProcess = dynamic(() => import('@/components/homepage/delivery-process').then(m => m.DeliveryProcess));
 const InsightsSection = dynamic(() => import('@/components/insights-section').then(m => m.InsightsSection));
+const LeadGenerationSection = dynamic(() => import('@/components/homepage/lead-generation-section').then(m => m.LeadGenerationSection));
 const FinalCTA = dynamic(() => import('@/components/homepage/final-cta').then(m => m.FinalCTA));
 const ThemeObserver = dynamic(() => import('@/components/homepage/theme-observer').then(m => m.ThemeObserver));
 
@@ -22,7 +23,7 @@ export default async function Page({ params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <main className="relative w-full max-w-full min-w-0 bg-[var(--landing-light)]">
+    <main className="relative w-full max-w-full min-w-0 overflow-x-hidden bg-[var(--landing-light)]">
       {/* Client theme observer to monitor scrolling states */}
       <ThemeObserver />
       
@@ -49,7 +50,10 @@ export default async function Page({ params }: Props) {
       {/* 8. Insights / thought leadership */}
       <InsightsSection />
       
-      {/* 9. Final CTA */}
+      {/* 9. Compact Lead Generation Form */}
+      <LeadGenerationSection />
+
+      {/* 10. Final CTA */}
       <FinalCTA />
       
       <Footer />

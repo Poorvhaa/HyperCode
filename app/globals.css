@@ -857,34 +857,34 @@
   --landing-ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Unified vertical rhythm — homepage major sections (40–96px) */
+/* Unified vertical rhythm — homepage major sections (40–96px total inter-section spacing) */
 .landing-section-py {
-  @apply py-10 sm:py-14 md:py-16 lg:py-20 xl:py-24;
+  @apply py-6 sm:py-8 md:py-10 lg:py-12;
 }
 
 /* First light section after hero */
 .landing-section-py-after-hero {
-  @apply pt-10 sm:pt-12 md:pt-14 lg:pt-16 xl:pt-20 pb-8 sm:pb-10 md:pb-12 lg:pb-12 xl:pb-14;
+  @apply pt-6 sm:pt-8 md:pt-9 lg:pt-10 pb-5 sm:pb-6 md:pb-7 lg:pb-8;
 }
 
 /* Joined subsection top (e.g. Why HyperCode after metrics strip) */
 .landing-section-py-join {
-  @apply pt-12 sm:pt-14 lg:pt-16 xl:pt-20;
+  @apply pt-6 sm:pt-8 lg:pt-10;
 }
 
 /* Standard gap: section heading → first content block */
 .landing-section-header-gap {
-  @apply mb-8 sm:mb-10 lg:mb-12;
+  @apply mb-6 sm:mb-8 lg:mb-10;
 }
 
 /* Standard gap: intro block → interactive content */
 .landing-section-intro-gap {
-  @apply mt-8 sm:mt-10 lg:mt-12;
+  @apply mt-6 sm:mt-8 lg:mt-10;
 }
 
 /* Tighter gap: tabs/nav → panel content */
 .landing-section-block-gap {
-  @apply mt-6 sm:mt-8 lg:mt-10;
+  @apply mt-5 sm:mt-6 lg:mt-8;
 }
 
 .landing-surface-transformation {

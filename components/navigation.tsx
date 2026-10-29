@@ -114,14 +114,14 @@ export function Navigation() {
   const isHeroOverlay = isDarkTheme && !isScrolled;
 
   const isActive = (href: string) => {
-    if (href === '/') return pathname === '/';
+    if (href === '/') return pathname === '/' || pathname === '';
     if (href === '/solutions') return pathname === '/solutions' || pathname.startsWith('/solutions/');
     return pathname.startsWith(href);
   };
 
   const getLinkClass = (href: string) => {
     const base =
-      'relative flex h-full items-center bg-transparent border-none outline-none cursor-pointer py-2 text-[0.8125rem] lg:text-[0.875rem] font-medium tracking-[-0.015em] transition-colors duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2';
+      'relative flex h-full items-center whitespace-nowrap bg-transparent border-none outline-none cursor-pointer py-2 text-[0.8125rem] lg:text-[0.875rem] font-medium tracking-[-0.015em] transition-colors duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2';
     if (isDarkTheme) {
       return `${base} ${isActive(href) ? 'text-white' : 'text-[#9AADCC] hover:text-white'}`;
     }
@@ -275,8 +275,8 @@ export function Navigation() {
           </div>
         )}
 
-        <div className="relative mx-auto h-full w-full max-w-[90rem] px-5 sm:px-8 lg:px-12 xl:px-16">
-          <div className="grid h-full grid-cols-[auto_1fr_auto] items-center gap-4 lg:gap-8">
+        <div className="relative mx-auto h-full w-full max-w-[90rem] px-5 sm:px-8 lg:px-6 xl:px-12 2xl:px-16">
+          <div className="grid h-full grid-cols-[auto_1fr_auto] items-center gap-4 lg:gap-5 xl:gap-8">
             {/* Logo — full-color asset on light tile (matches footer treatment) */}
             <Link
               href="/"
@@ -298,7 +298,19 @@ export function Navigation() {
             </Link>
 
             {/* Center — desktop navigation */}
-            <div className="hidden min-w-0 items-center justify-center gap-2 lg:flex lg:gap-3 xl:gap-5 self-center">
+            <div className="hidden min-w-0 items-center justify-center gap-2 lg:flex lg:gap-2.5 xl:gap-5 self-center">
+              {/* Home */}
+              <Link
+                href="/"
+                className={`${getLinkClass('/')} group`}
+                aria-current={isActive('/') ? 'page' : undefined}
+              >
+                <span className="relative py-1">
+                  {t('home')}
+                  <span className={underlineClass('/')} aria-hidden="true" />
+                </span>
+              </Link>
+
               {/* What We Do mega menu */}
               <div
                 ref={solutionsRef}
@@ -580,6 +592,18 @@ export function Navigation() {
               style={{ top: 0, paddingTop: `${NAV_HEIGHT_MOBILE_PX}px` }}
             >
               <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-2">
+                {/* Home */}
+                <Link
+                  href="/"
+                  onClick={() => setIsOpen(false)}
+                  className={`block min-h-[44px] border-b border-slate-100 py-3.5 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal-blue ${
+                    isActive('/') ? 'text-royal-blue' : 'text-slate-900 hover:text-royal-blue'
+                  }`}
+                  aria-current={isActive('/') ? 'page' : undefined}
+                >
+                  {t('home')}
+                </Link>
+
                 {/* What We Do accordion */}
                 <div className="border-b border-slate-100">
                   <div className="flex items-center">

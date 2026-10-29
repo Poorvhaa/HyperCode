@@ -159,9 +159,9 @@ function RoadmapNav({
 
 function MobileStageBlock({ stage, isReduced }: { stage: TransformationStage; isReduced: boolean }) {
   return (
-    <article className="border-t border-[#1A2332]/[0.08] py-8 first:border-t-0 first:pt-0 last:pb-0 sm:py-10 sm:last:pb-0">
+    <article className="border-t border-[#1A2332]/[0.08] py-6 first:border-t-0 first:pt-0 last:pb-0 sm:py-7 sm:last:pb-0">
       <StageEditorial stage={stage} isReduced={isReduced} />
-      <div className="mt-6 sm:mt-8">
+      <div className="mt-4 sm:mt-5">
         <TransformationRoadmapVisual stageIndex={stage.number - 1} compact />
       </div>
     </article>
@@ -271,6 +271,11 @@ export function TransformationEngine() {
           </div>
         )}
       </div>
+          <div
+        id="transformation-engine-bottom-divider"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#1A2332]/[0.08]"
+        aria-hidden="true"
+      />
     </section>
   );
 }

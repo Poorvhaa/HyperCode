@@ -7,16 +7,16 @@ export const NAME_REGEX = /^[\p{L}\s'\-]+$/u;
 // Strict email validation (excludes spaces, multiple @@, requires valid domain format)
 export const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-// Allows only digits, optional +, optional spaces, and parenthesis
-export const PHONE_REGEX = /^[0-9+\s()]+$/;
+// Allows only digits, optional +, optional spaces, hyphens, and parenthesis
+export const PHONE_REGEX = /^[0-9+\s()\-]+$/;
 
 // Allows letters, numbers, spaces, &, and .
 export const COMPANY_REGEX = /^[\p{L}\p{N}\s&.]+$/u;
 
 // 2. Typing utility to filter phone inputs while typing
 export function filterPhoneInput(value: string): string {
-  // Allow only digits, +, spaces, (, and )
-  const filtered = value.replace(/[^0-9+\s()]/g, '');
+  // Allow only digits, +, spaces, hyphens, (, and )
+  const filtered = value.replace(/[^0-9+\s()\-]/g, '');
   // Limit to max 20 characters in the text field (plenty for format + 15 digits)
   return filtered.slice(0, 20);
 }
@@ -93,6 +93,20 @@ export function createPhoneSchema(invalidMsg: string, lengthMsg: string) {
       const digits = getPhoneDigitCount(val);
       return digits >= 7 && digits <= 15;
     }, lengthMsg);
+}
+
+export function createOptionalPhoneSchema(invalidMsg: string) {
+  return z.string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform(val => val || '')
+    .refine(val => {
+      if (!val) return true;
+      if (!PHONE_REGEX.test(val)) return false;
+      const digits = getPhoneDigitCount(val);
+      return digits >= 7 && digits <= 15;
+    }, invalidMsg);
 }
 
 export function createCompanySchema(minMsg: string, invalidMsg: string) {

@@ -132,7 +132,7 @@ export function IndustryShowcase() {
                       onClick={() => selectIndustry(index)}
                       onMouseEnter={() => selectIndustry(index)}
                       onFocus={() => selectIndustry(index)}
-                      className={`group flex w-full items-start gap-4 sm:gap-5 min-h-[44px] py-6 xl:py-7 text-left transition-all duration-[450ms] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--landing-dark)] rounded-lg -mx-2 px-2 min-w-0 ${
+                      className={`group flex w-full items-start gap-4 sm:gap-5 min-h-[44px] py-3.5 xl:py-4 text-left transition-all duration-[450ms] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--landing-dark)] rounded-lg -mx-2 px-2 min-w-0 ${
                         isActive ? 'text-[#145BFF] bg-white/[0.04]' : 'text-white/90 hover:text-white hover:bg-white/[0.02]'
                       }`}
                     >

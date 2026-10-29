@@ -1696,5 +1696,105 @@
       },
       "logoMarqueeAriaLabel": "Client and partner logos"
     }
+  },
+  "LeadGeneration": {
+    "badge": "FREE CONSULTATION",
+    "heading": "Let's Build Something That Moves Your Business Forward",
+    "description": "Tell us what you're looking to build or improve. Our team will review your requirements and connect with you to discuss the next steps.",
+    "labels": {
+      "name": "Full Name",
+      "email": "Business Email",
+      "phone": "Phone Number",
+      "optional": "(Optional)",
+      "company": "Company Name",
+      "service": "Service Interested In",
+      "selectService": "Select a service...",
+      "requirements": "Project Requirements"
+    },
+    "placeholders": {
+      "name": "Enter your full name",
+      "email": "name@company.com",
+      "phone": "+1 (555) 000-0000",
+      "company": "Company name",
+      "requirements": "Tell us what you are looking to build or improve..."
+    },
+    "serviceOptions": {
+      "aiGenerativeAI": "AI & Generative AI",
+      "aiAutomationAgents": "AI Automation & Agents",
+      "customSoftwareDev": "Custom Software Development",
+      "webDev": "Website Development",
+      "mobileAppDev": "Mobile App Development",
+      "cloudDevOps": "Cloud & DevOps",
+      "dataAnalyticsBI": "Data Analytics & Business Intelligence",
+      "enterpriseSoftware": "Enterprise Software Solutions",
+      "cybersecurity": "Cybersecurity",
+      "itStaffing": "IT Staffing & Staff Augmentation",
+      "digitalMarketing": "Digital Marketing",
+      "otherTech": "Other Technology Requirement"
+    },
+    "cta": "Request a Free Consultation",
+    "submitting": "Submitting...",
+    "success": "Thank you! Your inquiry has been submitted successfully. Our team will review your requirements and get in touch.",
+    "error": "Unable to submit your request at this time. Please try again or contact us directly.",
+    "validation": {
+      "nameRequired": "Full Name is required (minimum 2 characters).",
+      "nameMax": "Full Name must be 80 characters or less.",
+      "nameInvalid": "Full Name can only contain letters, spaces, hyphens, and apostrophes.",
+      "emailRequired": "A valid business email address is required.",
+      "companyRequired": "Company Name is required (minimum 2 characters).",
+      "companyInvalid": "Company name can only contain letters, numbers, spaces, &, and .",
+      "phoneInvalid": "Phone number must have between 7 and 15 digits.",
+      "serviceRequired": "Please select a service you are interested in.",
+      "requirementsRequired": "Please provide project requirements (minimum 20 characters).",
+      "requirementsMax": "Project requirements cannot exceed 2000 characters."
+    },
+    "charCount": "{count}/2000 characters"
+  },
+  "ServicePortfolio": {
+    "badge": "PORTFOLIO & SOLUTIONS",
+    "heading": "Relevant Work & Solutions",
+    "description": "Explore how our engineering capabilities translate into practical business solutions.",
+    "viewProject": "View Project",
+    "technologies": "Technologies",
+    "category": "Category",
+    "noProjects": "No public portfolio items are currently authorized for display for this service."
+  },
+  "ServiceInquiry": {
+    "badge": "PROJECT INQUIRY",
+    "heading": "Discuss Your Project With HyperCode",
+    "description": "Tell us about your technology requirements, and our team will help you explore the right solution.",
+    "serviceContext": "Service",
+    "labels": {
+      "name": "Full Name",
+      "email": "Business Email",
+      "company": "Company Name",
+      "phone": "Phone Number",
+      "optional": "(Optional)",
+      "requirements": "Project Requirements"
+    },
+    "placeholders": {
+      "name": "Enter your full name",
+      "email": "name@company.com",
+      "company": "Company name",
+      "phone": "+1 (555) 000-0000",
+      "requirements": "Describe your project requirements, technical challenges, or scope..."
+    },
+    "cta": "Submit Inquiry",
+    "submitting": "Submitting...",
+    "successTitle": "Inquiry Received",
+    "successMessage": "Thank you! Your project inquiry has been received. Our team will review your requirements and respond shortly.",
+    "error": "Unable to submit your inquiry at this time. Please try again or contact us directly.",
+    "validation": {
+      "nameRequired": "Full Name is required (minimum 2 characters).",
+      "nameMax": "Full Name must be 80 characters or less.",
+      "nameInvalid": "Full Name can only contain letters, spaces, hyphens, and apostrophes.",
+      "emailRequired": "A valid business email address is required.",
+      "companyRequired": "Company Name is required (minimum 2 characters).",
+      "companyInvalid": "Company name can only contain letters, numbers, spaces, &, and .",
+      "phoneInvalid": "Phone number must have between 7 and 15 digits.",
+      "requirementsRequired": "Please describe your project requirements (minimum 20 characters).",
+      "requirementsMax": "Project requirements cannot exceed 2000 characters."
+    },
+    "charCount": "{count}/2000 characters"
   }
 }

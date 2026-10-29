@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { ArrowRight, Calendar, Clock, Search } from 'lucide-react';
-import { Link, useRouter } from '@/i18n/routing';
-import { useSearchParams } from 'next/navigation';
+import { Link } from '@/i18n/routing';
 import { Article } from '@/lib/insights';
 import { useTranslations } from 'next-intl';
 import { ArticleBrandLogo } from '@/components/article-brand-logo';
@@ -15,39 +14,13 @@ interface InsightsListProps {
 }
 
 export function InsightsList({ initialArticles, translatedCategories }: InsightsListProps) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
 
   const t = useTranslations('Insights');
   const [selectedCategory, setSelectedCategory] = useState(translatedCategories[0]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Sync state with URL category parameter
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    if (categoryParam) {
-      // Find case-insensitive match
-      const matched = translatedCategories.find(
-        (cat) => cat.toLowerCase() === categoryParam.toLowerCase() ||
-                 cat.toLowerCase().replace(/\s+/g, '-') === categoryParam.toLowerCase()
-      );
-      if (matched) {
-        setSelectedCategory(matched);
-      }
-    } else {
-      setSelectedCategory(translatedCategories[0]); // e.g. "All" or "Todos"
-    }
-  }, [searchParams, translatedCategories]);
-
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
-    if (category === translatedCategories[0]) {
-      router.push('/insights', { scroll: false });
-    } else {
-      // Make it URL safe by slugifying, but also keeping the raw english categories fallback if needed
-      const slugified = category.toLowerCase().replace(/\s+/g, '-');
-      router.push(`/insights?category=${slugified}`, { scroll: false });
-    }
   };
 
   const latestSlug = initialArticles.reduce<Article | undefined>((latest, art) => {

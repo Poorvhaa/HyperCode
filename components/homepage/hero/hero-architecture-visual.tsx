@@ -91,7 +91,7 @@ export function HeroArchitectureVisual({
         <svg
           viewBox="0 0 720 640"
           className="h-full w-full"
-          preserveAspectRatio="xMaxYMid slice"
+          preserveAspectRatio="xMidYMid meet"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>

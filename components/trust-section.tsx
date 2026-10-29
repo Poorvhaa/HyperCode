@@ -87,7 +87,7 @@ export function TrustSection() {
 
       {/* Trusted Technology Expertise — compact trust strip */}
       <div className="relative landing-surface-trust-strip">
-        <div className="mx-auto max-w-[90rem] min-w-0 px-5 sm:px-8 lg:px-12 xl:px-16 py-4 sm:py-5 lg:py-6">
+        <div className="mx-auto max-w-[90rem] min-w-0 px-5 sm:px-8 lg:px-12 xl:px-16 py-3 sm:py-3.5 lg:py-4">
           {hasClientLogos ? (
             <LogoMarquee logos={CLIENT_LOGOS} ariaLabel={t('logoMarqueeAriaLabel')} />
           ) : (
@@ -127,7 +127,7 @@ export function TrustSection() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-[90rem] min-w-0 px-5 sm:px-8 lg:px-12 xl:px-16 landing-section-py-join pb-10 sm:pb-14 md:pb-16 lg:pb-20 xl:pb-24">
+        <div className="relative mx-auto max-w-[90rem] min-w-0 px-5 sm:px-8 lg:px-12 xl:px-16 landing-section-py-join pb-6 sm:pb-8 md:pb-10 lg:pb-12">
           <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-12 xl:gap-x-16">
             <MaskedReveal className="min-w-0 lg:max-w-[24rem]">
               <p className="text-[0.6875rem] sm:text-xs font-semibold tracking-[0.14em] uppercase text-[#8A8478]">

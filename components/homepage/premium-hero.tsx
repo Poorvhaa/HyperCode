@@ -61,27 +61,17 @@ export function PremiumHero() {
     >
       <HeroBackground scrollProgress={scrollYProgress} />
 
-      <div className="relative w-full pt-[4.75rem] pb-12 sm:pt-[5rem] sm:pb-14 lg:pt-[5.25rem] lg:pb-16">
+      <div className="relative w-full pt-28 pb-10 sm:pt-32 sm:pb-12 lg:pt-36 lg:pb-14 border-b border-white/[0.06]">
         <motion.div
-          className="relative mx-auto w-full min-w-0 max-w-[90rem] px-5 sm:px-8 lg:px-12 xl:px-16 pt-3 sm:pt-4 lg:pt-5 xl:pt-6"
+          className="relative mx-auto w-full min-w-0 max-w-[90rem] px-5 sm:px-8 lg:px-12 xl:px-16"
           style={{
             y: enableMotion && !isReduced ? contentY : 0,
             opacity: enableMotion && !isReduced ? contentOpacity : 1,
           }}
         >
-          <div className="relative lg:grid lg:grid-cols-[55fr_45fr] lg:items-center lg:gap-x-0">
-            {/* Readability scrim where visual bleeds inward */}
-            <div
-              className="pointer-events-none absolute inset-y-[-10%] left-0 z-10 hidden w-[62%] lg:block"
-              aria-hidden="true"
-              style={{
-                background:
-                  'linear-gradient(to right, rgba(3,10,20,0.55) 0%, rgba(3,10,20,0.28) 45%, transparent 100%)',
-              }}
-            />
-
-            {/* Editorial content — 55% */}
-            <div className="relative z-20 order-1 w-full min-w-0 max-w-[36rem] lg:max-w-none lg:pr-8 xl:pr-12">
+          <div className="relative lg:grid lg:grid-cols-[54fr_46fr] lg:items-center lg:gap-x-8 xl:gap-x-12">
+            {/* Editorial content */}
+            <div className="relative z-20 order-1 w-full min-w-0 max-w-[36rem] lg:max-w-none">
               <HeroHeadlineMask
                 className="font-[family-name:var(--font-display)] font-bold text-[clamp(2.125rem,2.4vw+0.85rem,3.625rem)] leading-[1.06] tracking-[-0.038em] text-[#F4F7FB] w-full min-w-0"
                 lines={headlineLines}
@@ -161,20 +151,20 @@ export function PremiumHero() {
               </HeroTextReveal>
             </div>
 
-            {/* Architecture visual — 45%, bleeds center */}
+            {/* Architecture visual — clean column */}
             <motion.div
-              className="relative order-2 mt-10 w-full min-w-0 sm:mt-12 lg:absolute lg:inset-y-0 lg:right-[-8%] lg:mt-0 lg:w-[58%] xl:right-[-10%] xl:w-[62%]"
+              className="relative order-2 mt-8 w-full min-w-0 sm:mt-10 lg:mt-0 flex items-center justify-center"
               style={{
                 y: enableMotion && !isReduced ? visualY : 0,
                 scale: enableMotion && !isReduced ? visualScale : 1,
                 opacity: enableMotion && !isReduced ? visualOpacity : 1,
               }}
             >
-              <div className="relative h-[min(52vw,360px)] sm:h-[min(44vw,400px)] lg:h-[min(58vh,500px)] lg:max-h-[520px] w-full">
+              <div className="relative h-[min(52vw,340px)] sm:h-[min(44vw,380px)] lg:h-[460px] xl:h-[500px] w-full">
                 <HeroArchitectureVisual
                   scrollProgress={scrollYProgress}
                   entranceDelay={0.48}
-                  className="absolute inset-0 lg:-ml-[12%]"
+                  className="absolute inset-0"
                 />
               </div>
             </motion.div>

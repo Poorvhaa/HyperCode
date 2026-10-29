@@ -11,10 +11,10 @@ export function ServiceEcosystem() {
     <section
       id="services"
       data-section-theme="hero"
-      className="relative bg-[#0B1018] text-left overflow-hidden border-b border-white/[0.06]"
+      className="relative bg-[#0B1018] text-left overflow-hidden border-t border-b border-white/[0.08]"
       aria-labelledby="services-section-heading"
     >
-      <div className="relative z-[2] max-w-[90rem] min-w-0 mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-10 sm:pt-12 md:pt-16 lg:pt-20 pb-10 sm:pb-14 md:pb-16 lg:pb-20 xl:pb-24">
+      <div className="relative z-[2] max-w-[90rem] min-w-0 mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 landing-section-py">
         <header className="max-w-3xl landing-section-header-gap">
           <MaskedReveal>
             <p className="text-[0.6875rem] sm:text-xs font-semibold tracking-[0.14em] uppercase text-white/45">

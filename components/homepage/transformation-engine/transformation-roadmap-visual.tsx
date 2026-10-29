@@ -42,7 +42,7 @@ export function TransformationRoadmapVisual({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-xl landing-panel-glass ${compact ? 'aspect-[16/11] max-h-[220px]' : 'aspect-[16/11] lg:aspect-[3/2] lg:max-h-[340px]'} ${className}`}
+      className={`relative w-full overflow-hidden rounded-xl landing-panel-glass ${compact ? 'aspect-[16/10] max-h-[170px]' : 'aspect-[16/11] lg:aspect-[3/2] lg:max-h-[320px]'} ${className}`}
       aria-hidden="true"
     >
       <div

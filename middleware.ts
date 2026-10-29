@@ -24,9 +24,18 @@ export default function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/^\/(en|es)(?=\/)/, '').replace(/^\/+|\/+$/g, '');
   if (GONE_PATHS.has(path)) {
     return new NextResponse(
-      '<!doctype html><html><head><meta name="robots" content="noindex"><title>410 Gone | HyperCode</title></head><body><h1>This page has been permanently removed.</h1><p><a href="https://www.hypercodeit.com/en">HyperCode home</a></p></body></html>',
+      '<!doctype html><html><head><meta name="robots" content="noindex"><title>410 Gone | HyperCode</title></head><body><h1>This page has been permanently removed.</h1><p><a href="https://hypercodeit.com/en">HyperCode home</a></p></body></html>',
       { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } }
     );
+  }
+  // Redirect obsolete category query parameter on insights listing to clean URL
+  const categoryKey = Array.from(request.nextUrl.searchParams.keys()).find(
+    (k) => k.toLowerCase() === 'category'
+  );
+  if (path === 'insights' && categoryKey) {
+    const url = request.nextUrl.clone();
+    url.searchParams.delete(categoryKey);
+    return NextResponse.redirect(url, 308);
   }
   return intlMiddleware(request);
 }

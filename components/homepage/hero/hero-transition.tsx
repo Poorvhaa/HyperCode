@@ -34,7 +34,7 @@ export function HeroScrollCue() {
 
   return (
     <div
-      className="pointer-events-none absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-1.5 sm:bottom-6 sm:flex lg:bottom-7"
+      className="pointer-events-none absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-1.5 sm:bottom-4 sm:flex lg:bottom-5"
       aria-hidden="true"
     >
       <span className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-[#5C7088]">

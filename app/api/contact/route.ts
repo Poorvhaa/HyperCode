@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase-server';
 import { Resend } from 'resend';
+import { getClientIp, isRateLimited } from '@/lib/security';
 import {
   NAME_REGEX,
   EMAIL_REGEX,
@@ -29,10 +30,18 @@ const contactSchema = z.object({
   name: z.string().trim().min(2).max(80).regex(NAME_REGEX),
   email: z.string().trim().regex(EMAIL_REGEX),
   company: z.string().trim().min(2).regex(COMPANY_REGEX),
-  phone: z.string().trim().regex(PHONE_REGEX).refine(val => {
-    const digits = getPhoneDigitCount(val);
-    return digits >= 7 && digits <= 15;
-  }),
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform(val => val || '')
+    .refine(
+      val => !val || (PHONE_REGEX.test(val) && getPhoneDigitCount(val) >= 7 && getPhoneDigitCount(val) <= 15),
+      { message: 'Phone number must have between 7 and 15 digits' }
+    ),
+  website_url: z.string().optional().default(''),
+  honeypot: z.string().optional().default(''),
   message: z.string().trim().min(20).max(2000),
   source: z.string().optional().default('website'),
   locale: z.string().optional().default('en'),
@@ -42,12 +51,49 @@ const contactSchema = z.object({
   country: z.string().optional().default(''),
   preferredContactMethod: z.string().optional().default(''),
   projectType: z.string().optional().default(''),
+  service_route: z.string().optional().default(''),
+  page_url: z.string().optional().default(''),
+  submission_time: z.string().optional().default(''),
   requiredTechnologies: z.array(z.string()).optional().default([]),
 });
 
 export async function POST(req: Request) {
   try {
+    // 1. Payload size limit (max 50KB)
+    const contentLength = req.headers.get('content-length');
+    if (contentLength && parseInt(contentLength, 10) > 50000) {
+      return NextResponse.json(
+        { success: false, error: 'Payload too large.', code: 'PAYLOAD_TOO_LARGE' },
+        { status: 413 }
+      );
+    }
+
     const body = await req.json();
+
+    // 2. Honeypot check
+    if (body.website_url || body.honeypot) {
+      console.warn('[Contact API] Bot submission blocked by honeypot');
+      return NextResponse.json({
+        success: true,
+        saved: true,
+        message: 'Submission received'
+      });
+    }
+
+    // 3. Rate limiting (10 requests per minute per IP)
+    const ip = getClientIp(req);
+    const rateCheck = isRateLimited(ip, 10, 60000);
+    if (rateCheck.limited) {
+      console.warn('[Contact API] Rate limit exceeded for IP:', ip);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Too many requests. Please try again later.',
+          code: 'RATE_LIMITED'
+        },
+        { status: 429 }
+      );
+    }
     const sanitizedBody = sanitizePayload(body);
     const validated = contactSchema.parse(sanitizedBody);
 
@@ -74,7 +120,9 @@ const { data: savedData, error: saveError } = await supabase
     company: validated.company || null,
     email: validated.email,
     phone: validated.phone || null,
-    subject: validated.services.join(', ') || 'Website Inquiry',
+    subject: validated.source === 'service_page_inquiry'
+      ? `Service Inquiry: ${validated.services.join(', ') || 'General'}`
+      : (validated.services.join(', ') || 'Website Inquiry'),
     message: validated.message,
     status: 'New',
     source: validated.source,
@@ -84,7 +132,7 @@ const { data: savedData, error: saveError } = await supabase
     country: validated.country || null,
     preferred_contact_method:
       validated.preferredContactMethod || null,
-    project_type: validated.projectType || null,
+    project_type: validated.service_route || validated.page_url || validated.projectType || null,
     required_technologies: validated.requiredTechnologies
   })
   .select()
@@ -157,6 +205,14 @@ if (resend) {
                     <td style="padding: 8px 0;">${validated.services.join(', ') || 'None selected'}</td>
                   </tr>
                   <tr>
+                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Lead Source:</td>
+                    <td style="padding: 8px 0;">${validated.source || 'Website'}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Submission Date:</td>
+                    <td style="padding: 8px 0;">${new Date().toUTCString()}</td>
+                  </tr>
+                  <tr>
                     <td style="padding: 8px 0; font-weight: bold; color: #475569;">Project Type:</td>
                     <td style="padding: 8px 0;">${validated.projectType || 'Not specified'}</td>
                   </tr>
@@ -196,7 +252,11 @@ if (resend) {
     from: resendFromEmail,
     to: contactRecipient,
     replyTo: validated.email,
-    subject: `[Lead Alert] New Contact Inquiry: ${validated.services.join(', ') || 'None selected'}`,
+    subject: validated.source === 'homepage_lead_generation'
+      ? `[Lead Alert] Homepage Consultation Request: ${validated.company} - ${validated.services.join(', ') || 'General'}`
+      : (validated.source === 'service_page_inquiry'
+        ? `[Lead Alert] Service Inquiry (${validated.services.join(', ') || 'Service'}): ${validated.company}`
+        : `[Lead Alert] New Contact Inquiry: ${validated.services.join(', ') || 'None selected'}`),
     html: adminEmailHtml
   });
 
@@ -217,9 +277,19 @@ if (resend) {
 
         // B. Confirmation Email to User
         const isSpanish = validated.locale === 'es';
-        const userSubject = isSpanish 
-          ? 'Hemos recibido su mensaje - HyperCode' 
-          : 'We received your message - HyperCode';
+        const isHomepageLead = validated.source === 'homepage_lead_generation';
+        const isServiceInquiry = validated.source === 'service_page_inquiry';
+        const userSubject = isHomepageLead
+          ? (isSpanish
+              ? 'Hemos recibido su solicitud de consulta - HyperCode'
+              : 'We received your consultation request - HyperCode')
+          : (isServiceInquiry
+              ? (isSpanish
+                  ? `Hemos recibido su consulta sobre ${validated.services[0] || 'nuestros servicios'} - HyperCode`
+                  : `We received your inquiry regarding ${validated.services[0] || 'our services'} - HyperCode`)
+              : (isSpanish 
+                  ? 'Hemos recibido su mensaje - HyperCode' 
+                  : 'We received your message - HyperCode'));
 
         const userEmailHtml = isSpanish ? `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
@@ -234,7 +304,7 @@ if (resend) {
                 <p>Hola <strong>${validated.name}</strong>,</p>
                 <p>Gracias por ponerse en contacto con HyperCode.</p>
                 <p>Hemos recibido su consulta sobre <strong>"${validated.services.join(', ') || 'nuestros servicios'}"</strong>. Nuestro equipo de desarrollo de negocios la revisará y la dirigirá al asesor técnico adecuado.</p>
-                <p>Un miembro de nuestro equipo se pondrá en contacto con usted en un plazo de 24 horas hábiles.</p>
+                <p>${isHomepageLead ? 'Nuestro equipo revisará sus requisitos y se comunicará con usted para coordinar los próximos pasos.' : (isServiceInquiry ? 'Nuestro equipo de especialistas técnicos revisará sus requisitos y se comunicará con usted en un plazo de 24 horas hábiles.' : 'Un miembro de nuestro equipo se pondrá en contacto con usted en un plazo de 24 horas hábiles.')}</p>
                 <div style="margin: 25px 0; padding: 15px; background-color: #f8fafc; border-left: 4px solid #145BFF; font-size: 13px; color: #475569;">
                   <strong>Detalles de su mensaje:</strong><br/>
                   <em>"${validated.message.substring(0, 150)}${validated.message.length > 150 ? '...' : ''}"</em>
@@ -262,7 +332,7 @@ if (resend) {
                 <p>Hi <strong>${validated.name}</strong>,</p>
                 <p>Thank you for contacting HyperCode.</p>
                 <p>We have successfully received your inquiry regarding <strong>"${validated.services.join(', ') || 'our services'}"</strong>. Our solutions director will review your details and route them to the appropriate practice lead shortly.</p>
-                <p>A member of our team will follow up with you within 24 business hours.</p>
+                <p>${isHomepageLead ? 'Our team will review your requirements and connect with you to discuss the next steps.' : (isServiceInquiry ? 'Our practice specialists are reviewing your requirements and will follow up with you within 24 business hours.' : 'A member of our team will follow up with you within 24 business hours.')}</p>
                 <div style="margin: 25px 0; padding: 15px; background-color: #f8fafc; border-left: 4px solid #145BFF; font-size: 13px; color: #475569;">
                   <strong>Your message preview:</strong><br/>
                   <em>"${validated.message.substring(0, 150)}${validated.message.length > 150 ? '...' : ''}"</em>
