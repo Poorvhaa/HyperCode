@@ -2,12 +2,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { ContactForm } from '@/components/contact-form';
-import { Mail, MapPin, Clock, ArrowRight, Award, Shield } from 'lucide-react';
+import { Mail, Clock, ArrowRight, Award, Shield } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { HeroBanner } from '@/components/hero-banner';
-import { googleMapsSearchUrl } from '@/lib/utils';
 import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { GlobalOffices } from './_components/global-offices';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -43,8 +43,6 @@ export default async function ContactPage({ params }: Props) {
     title: string;
     titleHighlight: string;
     subtitle: string;
-    hq: string;
-    hqDesc: string;
     hours: string;
     hoursDesc: string;
     hoursSub: string;
@@ -66,9 +64,7 @@ export default async function ContactPage({ params }: Props) {
       title: "Connect with",
       titleHighlight: "HyperCode",
       subtitle: "Whether you have an upcoming project, a staffing request, or a strategic partnership proposal, we are ready to accelerate your goals.",
-      hq: "Headquarters",
-      hqDesc: "Serving commercial & government clients nationwide",
-      hours: "Business Hours",
+      hours: "USA Business Hours",
       hoursDesc: "Monday - Friday: 8:00 AM - 6:00 PM CST",
       hoursSub: "After-hours response on request",
       slaBadge: "Response Service SLA",
@@ -89,9 +85,7 @@ export default async function ContactPage({ params }: Props) {
       title: "Conéctese con",
       titleHighlight: "HyperCode",
       subtitle: "Ya sea que tenga un próximo proyecto, una solicitud de personal o una propuesta de asociación estratégica, estamos listos para acelerar sus metas.",
-      hq: "Sede Central",
-      hqDesc: "Sirviendo a clientes comerciales y gubernamentales en todo el país",
-      hours: "Horario Comercial",
+      hours: "Horario Comercial (EE. UU.)",
       hoursDesc: "Lunes - Viernes: 8:00 AM - 6:00 PM CST",
       hoursSub: "Respuesta fuera de horario bajo solicitud",
       slaBadge: "SLA de Respuesta de Servicio",
@@ -148,28 +142,8 @@ export default async function ContactPage({ params }: Props) {
                 <div className="absolute inset-0 bg-slate-900/10" />
               </div>
 
-              {/* Location Card */}
-              <div className="premium-card bg-white border border-slate-200 rounded-[24px] p-7 shadow-sm">
-                <a
-                  href={googleMapsSearchUrl('2095 Hammond Dr, Suite C Schaumburg, IL 60173')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={locale === 'es' ? 'Abrir la ubicación de HyperCode en Google Maps' : 'Open HyperCode location in Google Maps'}
-                  className="block cursor-pointer rounded-xl -m-1 p-1 transition-colors hover:text-royal-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-royal-blue shadow-sm transition-colors">
-                      <MapPin size={20} aria-hidden="true" />
-                    </div>
-                    <h3 className="text-eyebrow text-slate-900">{activeTrans.hq}</h3>
-                  </div>
-                  <div className="pl-13 space-y-2 mt-5">
-                    <p className="text-body-sm font-bold text-slate-800">2095 Hammond Dr, Suite C</p>
-                    <p className="text-body-sm font-bold text-slate-800">Schaumburg, IL 60173</p>
-                  </div>
-                </a>
-                <p className="text-caption font-semibold text-slate-400 mt-1 pl-13">{activeTrans.hqDesc}</p>
-              </div>
+              {/* Our Global Offices — USA Headquarters & India Office */}
+              <GlobalOffices locale={locale} />
 
               {/* Hours Card */}
               <div className="premium-card bg-white border border-slate-200 rounded-[24px] p-7 shadow-sm space-y-5">
