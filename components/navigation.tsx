@@ -23,6 +23,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { solutionMenu, solutionMenuColumns, type MenuService } from '@/lib/navigation-links';
+import { SoftwareMegaMenuPanel, MobileSoftwareAccordion } from '@/components/software/software-mega-menu';
+import { captureUtmParams } from '@/lib/software/utm';
 
 /** Sidebar highlights + in-list tags — slugs from solutionMenuColumns only */
 const MEGA_MENU_FEATURED_SLUGS = ['ai-consulting', 'custom-software-development', 'cloud-migration'] as const;
@@ -107,15 +109,25 @@ export function Navigation() {
   const solutionsCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
+  const [isSoftwareOpen, setIsSoftwareOpen] = useState(false);
+  const softwareRef = useRef<HTMLDivElement>(null);
+  const softwareMenuRef = useRef<HTMLDivElement>(null);
+  const softwareTriggerRef = useRef<HTMLAnchorElement>(null);
+  const softwareCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A touch tap on the closed Software trigger opens the menu instead of navigating. */
+  const softwareTouchOpen = useRef(false);
+
   const [navTheme, setNavTheme] = useState<'hero' | 'light' | 'transformation' | 'final-cta'>(pathname === '/' ? 'hero' : 'light');
   const [transformationProgress, setTransformationProgress] = useState(0);
 
-  const isDarkTheme = navTheme === 'hero';
+  // While the mobile drawer is open the bar sits above it in its light style, so the logo and close button stay visible.
+  const isDarkTheme = navTheme === 'hero' && !isOpen;
   const isHeroOverlay = isDarkTheme && !isScrolled;
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/' || pathname === '';
     if (href === '/solutions') return pathname === '/solutions' || pathname.startsWith('/solutions/');
+    if (href === '/software') return pathname === '/software' || pathname.startsWith('/software/');
     return pathname.startsWith(href);
   };
 
@@ -167,8 +179,14 @@ export function Navigation() {
     window.dispatchEvent(new CustomEvent('hypercode-mobile-menu-toggle', { detail: { open: isOpen } }));
   }, [isOpen]);
 
+  // First-touch UTM attribution for software demo requests (sessionStorage only).
+  useEffect(() => {
+    captureUtmParams();
+  }, []);
+
   useEffect(() => {
     setIsSolutionsOpen(false);
+    setIsSoftwareOpen(false);
     setIsOpen(false);
     setIsMobileSolutionsOpen(false);
   }, [pathname]);
@@ -188,6 +206,10 @@ export function Navigation() {
       if (!insideTrigger && !insideMenu) {
         setIsSolutionsOpen(false);
       }
+      const insideSoftware = softwareRef.current?.contains(target) || softwareMenuRef.current?.contains(target);
+      if (!insideSoftware) {
+        setIsSoftwareOpen(false);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -203,6 +225,10 @@ export function Navigation() {
           setIsSolutionsOpen(false);
           solutionsTriggerRef.current?.focus();
         }
+        if (isSoftwareOpen) {
+          setIsSoftwareOpen(false);
+          softwareTriggerRef.current?.focus();
+        }
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
@@ -211,12 +237,33 @@ export function Navigation() {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
       if (solutionsCloseTimer.current) clearTimeout(solutionsCloseTimer.current);
+      if (softwareCloseTimer.current) clearTimeout(softwareCloseTimer.current);
     };
-  }, [isOpen, isMobileLangOpen, isSolutionsOpen]);
+  }, [isOpen, isMobileLangOpen, isSolutionsOpen, isSoftwareOpen]);
 
   const openSolutions = () => {
     if (solutionsCloseTimer.current) clearTimeout(solutionsCloseTimer.current);
+    if (softwareCloseTimer.current) clearTimeout(softwareCloseTimer.current);
+    setIsSoftwareOpen(false);
     setIsSolutionsOpen(true);
+  };
+
+  const openSoftware = () => {
+    if (softwareCloseTimer.current) clearTimeout(softwareCloseTimer.current);
+    if (solutionsCloseTimer.current) clearTimeout(solutionsCloseTimer.current);
+    setIsSolutionsOpen(false);
+    setIsSoftwareOpen(true);
+  };
+
+  const closeSoftwareWithDelay = () => {
+    if (softwareCloseTimer.current) clearTimeout(softwareCloseTimer.current);
+    softwareCloseTimer.current = setTimeout(() => setIsSoftwareOpen(false), 200);
+  };
+
+  const focusFirstSoftwareLink = () => {
+    window.requestAnimationFrame(() => {
+      softwareMenuRef.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
+    });
   };
 
   const closeSolutionsWithDelay = () => {
@@ -231,6 +278,10 @@ export function Navigation() {
   };
 
   const getNavClasses = () => {
+    // Solid (no backdrop blur) while the mobile drawer is open: full-screen blur layers made opening the drawer slow to paint.
+    if (isOpen) {
+      return `${NAV_HEIGHT} bg-white text-slate-700 border-b border-slate-200/60`;
+    }
     if (isHeroOverlay) {
       return `${NAV_HEIGHT} bg-transparent text-white border-b border-transparent`;
     }
@@ -261,7 +312,7 @@ export function Navigation() {
     <>
       <motion.nav
         aria-label={t('navLabel')}
-        className={`fixed top-0 left-0 right-0 z-50 w-full transition-[background-color,border-color,backdrop-filter,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${getNavClasses()}`}
+        className={`fixed top-0 left-0 right-0 ${isOpen ? 'z-[60]' : 'z-50'} w-full transition-[background-color,border-color,backdrop-filter,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${getNavClasses()}`}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
@@ -355,6 +406,60 @@ export function Navigation() {
                   </span>
                 </Link>
 
+              </div>
+
+              {/* Software mega menu (disclosure: hover, click/tap, keyboard) */}
+              <div
+                ref={softwareRef}
+                className="relative flex h-full items-center"
+                onMouseEnter={openSoftware}
+                onMouseLeave={closeSoftwareWithDelay}
+                onBlur={(event) => {
+                  const related = event.relatedTarget as Node | null;
+                  if (related && (event.currentTarget.contains(related) || softwareMenuRef.current?.contains(related))) {
+                    return;
+                  }
+                  setIsSoftwareOpen(false);
+                }}
+              >
+                <Link
+                  ref={softwareTriggerRef}
+                  href="/software"
+                  className={`${getLinkClass('/software')} group gap-1`}
+                  aria-current={pathname === '/software' ? 'page' : undefined}
+                  aria-expanded={isSoftwareOpen}
+                  aria-controls="software-mega-menu"
+                  onPointerDown={(event) => {
+                    softwareTouchOpen.current = event.pointerType !== 'mouse' && !isSoftwareOpen;
+                  }}
+                  onClick={(event) => {
+                    if (softwareTouchOpen.current) {
+                      event.preventDefault();
+                      softwareTouchOpen.current = false;
+                      openSoftware();
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if ((event.key === 'Enter' || event.key === ' ') && !isSoftwareOpen) {
+                      event.preventDefault();
+                      openSoftware();
+                    } else if (event.key === 'ArrowDown') {
+                      event.preventDefault();
+                      openSoftware();
+                      focusFirstSoftwareLink();
+                    }
+                  }}
+                >
+                  <span className="relative flex items-center gap-1 py-1">
+                    {t('software')}
+                    <ChevronDown
+                      size={12}
+                      className={`opacity-70 transition-transform duration-150 ${isSoftwareOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span className={underlineClass('/software')} aria-hidden="true" />
+                  </span>
+                </Link>
               </div>
 
               {MAIN_NAV_LINKS.map(({ href, labelKey }) => (
@@ -564,6 +669,29 @@ export function Navigation() {
               </div>
             )}
           </AnimatePresence>
+
+          {/* Software mega menu panel */}
+          <AnimatePresence>
+            {isSoftwareOpen && (
+              <motion.div
+                ref={softwareMenuRef}
+                className="absolute left-1/2 top-full z-[70] w-[min(1180px,calc(100vw-40px))] max-w-full -translate-x-1/2 pt-1.5"
+                onMouseEnter={openSoftware}
+                onMouseLeave={closeSoftwareWithDelay}
+                onBlur={(event) => {
+                  const related = event.relatedTarget as Node | null;
+                  if (related && (event.currentTarget.contains(related) || softwareRef.current?.contains(related))) return;
+                  setIsSoftwareOpen(false);
+                }}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 2 }}
+                transition={{ duration: 0.14 }}
+              >
+                <SoftwareMegaMenuPanel id="software-mega-menu" pathname={pathname} onNavigate={() => setIsSoftwareOpen(false)} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.nav>
 
@@ -578,7 +706,7 @@ export function Navigation() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-[2px] lg:hidden"
+              className="fixed inset-0 z-40 bg-slate-900/30 lg:hidden"
               onClick={() => setIsOpen(false)}
             />
             <motion.div
@@ -704,6 +832,8 @@ export function Navigation() {
                     )}
                   </AnimatePresence>
                 </div>
+
+                <MobileSoftwareAccordion onNavigate={() => setIsOpen(false)} isActive={isActive('/software')} />
 
                 {MAIN_NAV_LINKS.map(({ href, labelKey }) => (
                   <Link

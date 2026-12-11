@@ -108,7 +108,21 @@
     "aiDesc": "Architecting generative AI agent pipelines and models.",
     "biDesc": "Translating data assets into visual reports and dashboards.",
     "mobileDevDesc": "Engineering premium native iOS and Android mobile solutions.",
-    "digitalTransformationDesc": "Modernizing corporate infrastructure with connected tech."
+    "digitalTransformationDesc": "Modernizing corporate infrastructure with connected tech.",
+    "software": "Software",
+    "softwareMenu": "Software solutions",
+    "showSoftwareCategories": "Show software categories",
+    "viewAllSoftware": "View All Software Solutions",
+    "softwarePromoTitle": "Find the Right Software for Your Business",
+    "softwarePromoText": "Explore HyperCode's industry-specific software solutions, designed around your business requirements.",
+    "softwarePromoCta": "Request a Free Demo",
+    "flagship": "Flagship",
+    "softwareCategories": {
+      "retail": "Retail",
+      "distribution": "Distribution",
+      "manufacturing": "Manufacturing",
+      "healthcare": "Healthcare"
+    }
   },
   "Footer": {
     "connect": "Connect With Us",
@@ -1796,5 +1810,133 @@
       "requirementsMax": "Project requirements cannot exceed 2000 characters."
     },
     "charCount": "{count}/2000 characters"
+  },
+  "SoftwareSections": {
+    "showcase": {
+      "eyebrow": "Software Solutions",
+      "titleLead": "One Technology Partner.",
+      "titleAccent": "Endless Business Possibilities.",
+      "description": "Discover software solutions designed around your industry, operations and business growth. From billing and inventory to manufacturing, healthcare and enterprise automation, HyperCode helps businesses simplify operations and build scalable digital systems.",
+      "categoriesLabel": "Software categories",
+      "solutionsCount": "{count, plural, one {# solution} other {# solutions}}"
+    },
+    "capabilities": {
+      "eyebrow": "Capabilities",
+      "title": "Powerful Capabilities. Built Around Your Business.",
+      "description": "Each capability below is shown with the product families it applies to. Your solution is configured from the capabilities your business actually needs.",
+      "all": "All",
+      "filterLabel": "Filter capabilities by software category",
+      "relevantFor": "Relevant for",
+      "note": "Capabilities vary by product and deployment. Availability for your business — including integrations such as GST, e-invoicing, e-way bill, Tally, payment gateways and WhatsApp — is confirmed during a requirements review and may be delivered through configuration or custom development."
+    },
+    "trust": {
+      "eyebrow": "Why HyperCode",
+      "title": "Technology Built on Trust",
+      "description": "We earn trust by being clear about what we build, how we build it and what each solution includes for your business.",
+      "pillars": {
+        "industry": {
+          "title": "Industry-specific design",
+          "text": "Software shaped around retail, distribution, manufacturing and healthcare workflows — not generic templates."
+        },
+        "transparent": {
+          "title": "Transparent scoping",
+          "text": "We confirm which capabilities are available, which are configured and which require custom development before you commit."
+        },
+        "security": {
+          "title": "Security-conscious engineering",
+          "text": "Role-based access, audit-friendly design and secure deployment practices, scoped to your policies and obligations."
+        },
+        "scalable": {
+          "title": "Built to scale",
+          "text": "Start with priority modules and expand to new locations, users and integrations as your business grows."
+        },
+        "offices": {
+          "title": "Teams in the USA and India",
+          "text": "Headquartered in Schaumburg, Illinois, with an office in Vadodara, Gujarat."
+        },
+        "partnership": {
+          "title": "Partnership beyond launch",
+          "text": "Training, enhancements and ongoing support plans agreed with you as part of each engagement."
+        }
+      }
+    }
+  },
+  "SoftwareDemoForm": {
+    "pageCrumb": "Request a Demo",
+    "pageTitle": "Request a Free Software Demo",
+    "pageSubtitle": "Tell us about your business and the software you are interested in. A HyperCode specialist will contact you to arrange a walkthrough tailored to your workflows.",
+    "formTitle": "Your details",
+    "formSubtitle": "It takes about two minutes.",
+    "asideLabel": "Demo information and contact details",
+    "nextStepsTitle": "What happens next",
+    "nextSteps": {
+      "step1": "We review your requirements and the software you selected.",
+      "step2": "A specialist contacts you by your preferred method to confirm scope and timing.",
+      "step3": "You see a tailored demo using sample data — no obligation."
+    },
+    "contactTitle": "Prefer to talk now?",
+    "privacyNote": "Your details are used only to respond to this request. Demonstrations use fictional sample data.",
+    "requiredNote": "Fields marked * are required.",
+    "fullName": "Full Name",
+    "businessName": "Business Name",
+    "email": "Email",
+    "phone": "Phone",
+    "country": "Country",
+    "countryOther": "Other country",
+    "industry": "Industry",
+    "software": "Software Interested In",
+    "requirements": "Business Requirements",
+    "requirementsPlaceholder": "Number of locations or users, current software, key challenges and must-have features…",
+    "contactMethod": "Preferred Contact Method",
+    "contactMethods": {
+      "email": "Email",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp"
+    },
+    "demoDate": "Preferred Demo Date",
+    "demoDateHint": "We will confirm a time that works for you.",
+    "optional": "optional",
+    "select": "Select…",
+    "privacy": "I have read the <link>Privacy Policy</link> and agree that HyperCode may contact me about this request.",
+    "submit": "Request My Free Demo",
+    "submitting": "Sending…",
+    "successTitle": "Thank you — your request has been received.",
+    "successText": "A HyperCode specialist will contact you shortly to arrange your demo.",
+    "dryRunNote": "Local preview mode: this request was validated but not stored or emailed.",
+    "backToSoftware": "Back to software solutions",
+    "errorGeneric": "Something went wrong. Please try again or email hr@hypercodeit.com.",
+    "errorRateLimited": "Too many requests. Please wait a minute and try again.",
+    "industries": {
+      "pharmacy": "Pharmacy / Chemist",
+      "grocery": "Kirana / Grocery / Supermarket",
+      "restaurant": "Restaurant / Café / Hospitality",
+      "jewellery": "Jewellery",
+      "apparel": "Garment & Apparel retail",
+      "salon": "Salon & Spa",
+      "retailOther": "Other retail",
+      "pharmaDistribution": "Pharma distribution",
+      "fmcgDistribution": "FMCG distribution",
+      "wholesale": "Wholesale / Trading",
+      "automotive": "Automobile / Auto parts",
+      "manufacturing": "Manufacturing (general)",
+      "pharmaManufacturing": "Pharma / Ayurvedic manufacturing",
+      "textile": "Textile manufacturing",
+      "foodBeverage": "Food & Beverage manufacturing",
+      "healthcare": "Healthcare / Clinic / Practice",
+      "other": "Other"
+    },
+    "errors": {
+      "fullName": "Please enter your full name (letters only).",
+      "businessName": "Please enter your business name.",
+      "email": "Please enter a valid email address.",
+      "phone": "Please enter a valid phone number (7–15 digits).",
+      "country": "Please select your country.",
+      "industry": "Please select your industry.",
+      "software": "Please select the software you are interested in.",
+      "requirements": "Please describe your requirements (at least 10 characters).",
+      "contactMethod": "Please choose a contact method.",
+      "demoDate": "Please choose a date from today onward.",
+      "privacy": "Please confirm you have read the Privacy Policy."
+    }
   }
 }

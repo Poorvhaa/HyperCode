@@ -108,7 +108,21 @@
     "aiDesc": "Diseño de flujos de trabajo y agentes de IA generativa.",
     "biDesc": "Traducción de activos de datos en informes y paneles visuales.",
     "mobileDevDesc": "Ingeniería de aplicaciones móviles nativas para iOS y Android.",
-    "digitalTransformationDesc": "Modernización de infraestructura corporativa con tecnología conectada."
+    "digitalTransformationDesc": "Modernización de infraestructura corporativa con tecnología conectada.",
+    "software": "Software",
+    "softwareMenu": "Soluciones de software",
+    "showSoftwareCategories": "Mostrar categorías de software",
+    "viewAllSoftware": "Ver todas las soluciones de software",
+    "softwarePromoTitle": "Encuentre el software adecuado para su negocio",
+    "softwarePromoText": "Explore las soluciones de software de HyperCode específicas por industria, diseñadas según los requisitos de su negocio.",
+    "softwarePromoCta": "Solicitar una demostración gratuita",
+    "flagship": "Principal",
+    "softwareCategories": {
+      "retail": "Comercio minorista",
+      "distribution": "Distribución",
+      "manufacturing": "Manufactura",
+      "healthcare": "Salud"
+    }
   },
   "Footer": {
     "connect": "Conéctese con Nosotros",
@@ -1797,5 +1811,133 @@
       "requirementsMax": "Los requisitos del proyecto no pueden superar los 2000 caracteres."
     },
     "charCount": "{count}/2000 caracteres"
+  },
+  "SoftwareSections": {
+    "showcase": {
+      "eyebrow": "Soluciones de software",
+      "titleLead": "Un socio tecnológico.",
+      "titleAccent": "Infinitas posibilidades de negocio.",
+      "description": "Descubra soluciones de software diseñadas en torno a su industria, sus operaciones y el crecimiento de su negocio. Desde facturación e inventario hasta manufactura, salud y automatización empresarial, HyperCode ayuda a las empresas a simplificar sus operaciones y construir sistemas digitales escalables.",
+      "categoriesLabel": "Categorías de software",
+      "solutionsCount": "{count, plural, one {# solución} other {# soluciones}}"
+    },
+    "capabilities": {
+      "eyebrow": "Capacidades",
+      "title": "Capacidades potentes. Diseñadas en torno a su negocio.",
+      "description": "Cada capacidad se muestra con las familias de productos a las que aplica. Su solución se configura con las capacidades que su negocio realmente necesita.",
+      "all": "Todas",
+      "filterLabel": "Filtrar capacidades por categoría de software",
+      "relevantFor": "Aplica a",
+      "note": "Las capacidades varían según el producto y la implementación. La disponibilidad para su negocio — incluidas integraciones como GST, facturación electrónica, e-way bill, Tally, pasarelas de pago y WhatsApp — se confirma durante una revisión de requisitos y puede entregarse mediante configuración o desarrollo a medida."
+    },
+    "trust": {
+      "eyebrow": "Por qué HyperCode",
+      "title": "Tecnología construida sobre la confianza",
+      "description": "Ganamos su confianza siendo claros sobre lo que construimos, cómo lo construimos y lo que incluye cada solución para su negocio.",
+      "pillars": {
+        "industry": {
+          "title": "Diseño específico por industria",
+          "text": "Software adaptado a los flujos de comercio minorista, distribución, manufactura y salud, no a plantillas genéricas."
+        },
+        "transparent": {
+          "title": "Alcance transparente",
+          "text": "Confirmamos qué capacidades están disponibles, cuáles se configuran y cuáles requieren desarrollo a medida antes de que usted se comprometa."
+        },
+        "security": {
+          "title": "Ingeniería con enfoque en seguridad",
+          "text": "Acceso basado en roles, diseño orientado a auditoría y prácticas de implementación seguras, según sus políticas y obligaciones."
+        },
+        "scalable": {
+          "title": "Preparado para crecer",
+          "text": "Comience con los módulos prioritarios y amplíe a nuevas sedes, usuarios e integraciones a medida que su negocio crece."
+        },
+        "offices": {
+          "title": "Equipos en EE. UU. e India",
+          "text": "Con sede en Schaumburg, Illinois, y oficina en Vadodara, Gujarat."
+        },
+        "partnership": {
+          "title": "Acompañamiento después del lanzamiento",
+          "text": "Capacitación, mejoras y planes de soporte acordados con usted en cada proyecto."
+        }
+      }
+    }
+  },
+  "SoftwareDemoForm": {
+    "pageCrumb": "Solicitar demostración",
+    "pageTitle": "Solicite una demostración gratuita de software",
+    "pageSubtitle": "Cuéntenos sobre su negocio y el software que le interesa. Un especialista de HyperCode se comunicará con usted para coordinar una demostración adaptada a sus procesos.",
+    "formTitle": "Sus datos",
+    "formSubtitle": "Toma unos dos minutos.",
+    "asideLabel": "Información de la demostración y datos de contacto",
+    "nextStepsTitle": "Próximos pasos",
+    "nextSteps": {
+      "step1": "Revisamos sus requisitos y el software seleccionado.",
+      "step2": "Un especialista le contacta por su medio preferido para confirmar alcance y horario.",
+      "step3": "Usted ve una demostración personalizada con datos de ejemplo, sin compromiso."
+    },
+    "contactTitle": "¿Prefiere hablar ahora?",
+    "privacyNote": "Sus datos se usan solo para responder a esta solicitud. Las demostraciones usan datos ficticios de ejemplo.",
+    "requiredNote": "Los campos marcados con * son obligatorios.",
+    "fullName": "Nombre completo",
+    "businessName": "Nombre de la empresa",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "country": "País",
+    "countryOther": "Otro país",
+    "industry": "Industria",
+    "software": "Software de interés",
+    "requirements": "Requisitos del negocio",
+    "requirementsPlaceholder": "Número de sedes o usuarios, software actual, principales desafíos y funciones imprescindibles…",
+    "contactMethod": "Medio de contacto preferido",
+    "contactMethods": {
+      "email": "Correo",
+      "phone": "Teléfono",
+      "whatsapp": "WhatsApp"
+    },
+    "demoDate": "Fecha preferida para la demostración",
+    "demoDateHint": "Confirmaremos un horario conveniente para usted.",
+    "optional": "opcional",
+    "select": "Seleccione…",
+    "privacy": "He leído la <link>Política de Privacidad</link> y acepto que HyperCode me contacte sobre esta solicitud.",
+    "submit": "Solicitar mi demostración gratuita",
+    "submitting": "Enviando…",
+    "successTitle": "Gracias, hemos recibido su solicitud.",
+    "successText": "Un especialista de HyperCode se comunicará con usted pronto para coordinar su demostración.",
+    "dryRunNote": "Modo de vista previa local: la solicitud se validó, pero no se guardó ni se envió por correo.",
+    "backToSoftware": "Volver a las soluciones de software",
+    "errorGeneric": "Algo salió mal. Inténtelo de nuevo o escriba a hr@hypercodeit.com.",
+    "errorRateLimited": "Demasiadas solicitudes. Espere un minuto e inténtelo de nuevo.",
+    "industries": {
+      "pharmacy": "Farmacia / Droguería",
+      "grocery": "Tienda de abarrotes / Supermercado",
+      "restaurant": "Restaurante / Cafetería / Hospitalidad",
+      "jewellery": "Joyería",
+      "apparel": "Comercio de ropa y confección",
+      "salon": "Salón de belleza y spa",
+      "retailOther": "Otro comercio minorista",
+      "pharmaDistribution": "Distribución farmacéutica",
+      "fmcgDistribution": "Distribución de consumo masivo",
+      "wholesale": "Mayorista / Comercializadora",
+      "automotive": "Automotriz / Autopartes",
+      "manufacturing": "Manufactura (general)",
+      "pharmaManufacturing": "Manufactura farmacéutica / ayurvédica",
+      "textile": "Manufactura textil",
+      "foodBeverage": "Manufactura de alimentos y bebidas",
+      "healthcare": "Salud / Clínica / Consultorio",
+      "other": "Otra"
+    },
+    "errors": {
+      "fullName": "Ingrese su nombre completo (solo letras).",
+      "businessName": "Ingrese el nombre de su empresa.",
+      "email": "Ingrese un correo electrónico válido.",
+      "phone": "Ingrese un teléfono válido (7 a 15 dígitos).",
+      "country": "Seleccione su país.",
+      "industry": "Seleccione su industria.",
+      "software": "Seleccione el software de su interés.",
+      "requirements": "Describa sus requisitos (al menos 10 caracteres).",
+      "contactMethod": "Elija un medio de contacto.",
+      "demoDate": "Elija una fecha a partir de hoy.",
+      "privacy": "Confirme que leyó la Política de Privacidad."
+    }
   }
 }

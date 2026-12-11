@@ -4,6 +4,8 @@ import { SERVICE_REGISTRY, ALIAS_MAP, canonicalServiceSlug } from '@/lib/service
 import { articles } from '@/lib/insights';
 import { getArticleLocales } from '@/lib/insights-localizer';
 import { localeUrl } from '@/lib/site-url';
+import { getSoftwarePageSlugs } from '@/lib/software/catalog';
+import { SOFTWARE_INDEXED_LOCALES } from '@/lib/software/seo';
 
 const STATIC_PATHS = [
   '',
@@ -51,6 +53,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
         lastModified: now,
         changeFrequency: 'monthly',
         priority: 0.85,
+      });
+    }
+  }
+
+  // Software pages: only locales with approved software copy (English for now).
+  for (const locale of SOFTWARE_INDEXED_LOCALES) {
+    entries.push({ url: buildUrl(locale, 'software'), lastModified: now, changeFrequency: 'weekly', priority: 0.9 });
+    entries.push({ url: buildUrl(locale, 'software/request-demo'), lastModified: now, changeFrequency: 'monthly', priority: 0.6 });
+    for (const slug of getSoftwarePageSlugs()) {
+      entries.push({
+        url: buildUrl(locale, `software/${slug}`),
+        lastModified: now,
+        changeFrequency: 'monthly',
+        priority: slug === 'healthcare-pms' ? 0.9 : 0.8,
       });
     }
   }

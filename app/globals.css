@@ -1145,3 +1145,148 @@
   }
 }
 
+
+/* ==========================================================================
+   Software solutions expansion (/software, mega menu, homepage showcase)
+   ========================================================================== */
+
+.software-card {
+  box-shadow: 0 1px 2px rgba(8, 22, 45, 0.04);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+}
+
+.software-card:hover,
+.software-card:focus-within {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--card-accent, #145bff) 38%, #e2e8f0);
+  box-shadow: 0 24px 50px -26px color-mix(in srgb, var(--card-accent, #145bff) 60%, transparent);
+}
+
+.software-card .software-card-visual {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.software-card:hover .software-card-visual {
+  transform: translateY(-4px) scale(1.015);
+}
+
+.text-gradient-brand {
+  background: linear-gradient(100deg, #25b5ff 0%, #4ea8ff 35%, #48b900 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hero software ecosystem animation */
+@keyframes hc-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes hc-dash-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+@keyframes hc-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hc-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes hc-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes hc-draw {
+  from {
+    stroke-dashoffset: 400;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hc-float {
+  animation: hc-float var(--hc-float-duration, 6s) ease-in-out infinite;
+  animation-delay: var(--hc-float-delay, 0s);
+  will-change: transform;
+}
+
+.hc-enter {
+  animation: hc-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--hc-enter-delay, 0s);
+}
+
+.hc-dash {
+  stroke-dasharray: 3 6;
+  animation: hc-dash-flow 2.6s linear infinite;
+}
+
+.hc-glow {
+  animation: hc-glow-breathe 5s ease-in-out infinite;
+}
+
+.hc-ring {
+  animation: hc-ring 2.8s ease-out infinite;
+  transform-origin: center;
+}
+
+.hc-draw {
+  stroke-dasharray: 400;
+  animation: hc-draw 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .software-card,
+  .software-card .software-card-visual {
+    transition: none;
+  }
+  .software-card:hover,
+  .software-card:focus-within,
+  .software-card:hover .software-card-visual {
+    transform: none;
+  }
+  .hc-float,
+  .hc-enter,
+  .hc-dash,
+  .hc-glow,
+  .hc-ring,
+  .hc-draw {
+    animation: none !important;
+  }
+  .hc-ring {
+    display: none;
+  }
+}
