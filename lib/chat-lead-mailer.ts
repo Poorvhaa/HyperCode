@@ -22,7 +22,7 @@ interface LeadInput {
   language: 'en' | 'es';
 }
 
-function calculateLeadScore(
+export function calculateLeadScore(
   company: string,
   industry: string,
   email: string,

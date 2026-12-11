@@ -1,337 +1,436 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from '@/i18n/routing';
+import { RotateCcw } from 'lucide-react';
 import {
-  X,
-  Send,
-  RefreshCw,
-  Sparkles,
-  Bot,
-  User,
-  Calendar,
-  Mail
-} from 'lucide-react';
+  CHAT_LANGUAGES, CHAT_LANGUAGE_CODES, type ChatAction, type ChatLanguageCode, type ChatProductCard,
+  type ChatRecommendation, type ChatReplyPayload,
+} from '@/lib/chat/shared';
+import type { SoftwareCategoryId } from '@/lib/software/types';
+import { fill, getCopy } from './ai-consultant/copy';
+import { isPromptAction, type PanelAction, type RequestContext } from './ai-consultant/data';
+import { CallbackForm, DemoFlow, QuoteForm, SupportForm } from './ai-consultant/forms';
+import { BrandFooter, Composer, Dashboard, MenuSheet, PanelHeader, Sidebar } from './ai-consultant/shell';
+import { BotBubble, BotRow, UserBubble, btn, cx } from './ai-consultant/ui';
+import {
+  ActionButtons, CatalogBrowser, HandoffCard, LanguagePicker, ProductCards, RecommendationCard, Suggestions,
+} from './ai-consultant/widgets';
 
-interface Message {
-  role: 'user' | 'assistant';
-  content: string;
-  isCTA?: boolean;
-}
+type Widget = 'demo' | 'quote' | 'support' | 'callback' | 'handoff' | 'catalog' | 'language';
+
+type ChatItem =
+  | { id: string; kind: 'user'; text: string }
+  | {
+      id: string;
+      kind: 'bot';
+      text: string;
+      products?: ChatProductCard[];
+      recommendation?: ChatRecommendation | null;
+      suggestions?: string[];
+      actions?: ChatAction[];
+    }
+  | { id: string; kind: 'widget'; widget: Widget; intro?: string; preselect?: { slug: string; category: SoftwareCategoryId } }
+  | { id: string; kind: 'error'; text: string; retry: string };
+
+type WidgetItem = Extract<ChatItem, { kind: 'widget' }>;
 
 interface AIConsultantPanelProps {
+  open: boolean;
   onClose: () => void;
   locale: string;
 }
 
-export default function AIConsultantPanel({ onClose, locale }: AIConsultantPanelProps) {
-  const t = useTranslations('AIConsultant');
+const newId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 
-  const [sessionId, setSessionId] = useState('');
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
+const isLanguageCode = (v: string): v is ChatLanguageCode => (CHAT_LANGUAGE_CODES as string[]).includes(v);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatInputRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+/**
+ * HyperCode AI Business Consultant 2.0 panel. It stays mounted after the first
+ * open, so closing or minimizing keeps the conversation for this page session.
+ */
+export default function AIConsultantPanel({ open, onClose, locale }: AIConsultantPanelProps) {
+  const uiLocale: 'en' | 'es' = locale === 'es' ? 'es' : 'en';
+  const copy = getCopy(uiLocale);
+  const router = useRouter();
 
-  // Generate fresh session ID on mount
+  const [sessionId, setSessionId] = useState(newId);
+  const [items, setItems] = useState<ChatItem[]>([]);
+  const [view, setView] = useState<'home' | 'chat'>('home');
+  const [input, setInput] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [activeNav, setActiveNav] = useState<PanelAction | null>('home');
+  const [chatLanguage, setChatLanguage] = useState<ChatLanguageCode>(uiLocale);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<ChatItem[]>(items);
   useEffect(() => {
-    const generateUUID = () => {
-      if (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID) {
-        return window.crypto.randomUUID();
+    itemsRef.current = items;
+  }, [items]);
+
+  const ctx: RequestContext = useMemo(
+    () => ({ sessionId, locale: uiLocale, chatLanguage }),
+    [sessionId, uiLocale, chatLanguage],
+  );
+
+  // Keep the newest message in view; tall cards scroll to their top instead.
+  useEffect(() => {
+    if (view !== 'chat') return;
+    const el = bodyRef.current;
+    if (!el) return;
+    const frame = requestAnimationFrame(() => {
+      const last = el.querySelector<HTMLElement>('[data-last="true"]');
+      if (last && last.offsetHeight > el.clientHeight * 0.7) {
+        el.scrollTo({ top: last.offsetTop - 12, behavior: 'smooth' });
+      } else {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
       }
-      return 'session_' + Math.random().toString(36).substring(2, 15) + '-' + Math.random().toString(36).substring(2, 15);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [items, typing, view]);
+
+  // Focus the input when the panel opens.
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  // Escape closes the menu first, then the panel.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (sheetOpen) setSheetOpen(false);
+      else onClose();
     };
-    setSessionId(generateUUID());
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, sheetOpen, onClose]);
+
+  // Expanded mode is desktop-only: leave it when the window gets narrow.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => {
+      if (!mq.matches) setExpanded(false);
+    };
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Scroll to bottom on new messages or typing state
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping]);
-
-  // Focus input when opening panel
-  useEffect(() => {
-    setTimeout(() => {
-      chatInputRef.current?.focus();
-    }, 100);
+  const push = useCallback((...next: ChatItem[]) => {
+    setItems((prev) => [...prev, ...next]);
+    setView('chat');
   }, []);
 
-  // Close panel on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const sendMessage = useCallback(
+    async (raw: string) => {
+      const text = raw.trim().slice(0, 2000);
+      if (!text || typing) return;
+      setInput('');
+      setSheetOpen(false);
+      setActiveNav('consultation');
 
-  const handleStartOver = () => {
-    const freshUUID = (() => {
-      if (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID) {
-        return window.crypto.randomUUID();
+      const history = itemsRef.current
+        .filter((m): m is Extract<ChatItem, { kind: 'user' | 'bot' }> => m.kind === 'user' || m.kind === 'bot')
+        .slice(-12)
+        .map((m) => ({ role: m.kind === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 4000) }));
+
+      push({ id: newId(), kind: 'user', text });
+      setTyping(true);
+      try {
+        const res = await fetch('/api/chat/message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sessionId, message: text, language: uiLocale, reply_language: chatLanguage, history }),
+        });
+        const data = (await res.json().catch(() => null)) as (ChatReplyPayload & { error?: string }) | null;
+        if (!res.ok || !data?.success) throw new Error(data?.error || String(res.status));
+        push({
+          id: newId(),
+          kind: 'bot',
+          text: data.message.replace(/\*\*/g, ''),
+          products: data.products,
+          recommendation: data.recommendation,
+          suggestions: data.suggestions,
+          actions: data.actions,
+        });
+      } catch {
+        push({ id: newId(), kind: 'error', text: copy.errorGeneric, retry: text });
+      } finally {
+        setTyping(false);
       }
-      return 'session_' + Math.random().toString(36).substring(2, 15) + '-' + Math.random().toString(36).substring(2, 15);
-    })();
-    setSessionId(freshUUID);
-    setMessages([]);
-    setInputValue('');
-    setIsTyping(false);
-    setErrorText(null);
+    },
+    [typing, push, sessionId, uiLocale, chatLanguage, copy.errorGeneric],
+  );
+
+  const openWidget = useCallback(
+    (widget: Widget, extra: Partial<Omit<WidgetItem, 'id' | 'kind' | 'widget'>> = {}) => {
+      setSheetOpen(false);
+      push({ id: newId(), kind: 'widget', widget, ...extra });
+    },
+    [push],
+  );
+
+  const pickLanguage = useCallback(
+    (code: ChatLanguageCode) => {
+      setChatLanguage(code);
+      const label = CHAT_LANGUAGES.find((l) => l.code === code)?.label ?? code;
+      push({ id: newId(), kind: 'bot', text: fill(copy.languagePicker.confirm, { language: label }) });
+    },
+    [push, copy.languagePicker.confirm],
+  );
+
+  const onAction = useCallback(
+    (action: PanelAction) => {
+      setSheetOpen(false);
+      if (action !== 'menu' && action !== 'language') setActiveNav(action);
+      if (isPromptAction(action)) {
+        void sendMessage(copy.prompts[action]);
+        return;
+      }
+      switch (action) {
+        case 'demo':
+          openWidget('demo', { intro: copy.demo.intro });
+          return;
+        case 'quote':
+          openWidget('quote', { intro: copy.quote.intro });
+          return;
+        case 'catalog':
+        case 'industry':
+          openWidget('catalog');
+          return;
+        case 'support':
+          openWidget('support');
+          return;
+        case 'expert':
+        case 'contact':
+          openWidget('handoff');
+          return;
+        case 'language':
+          openWidget('language');
+          return;
+        case 'menu':
+          setView('home');
+          setSheetOpen(true);
+          return;
+        case 'consultation':
+          if (itemsRef.current.length) setView('chat');
+          inputRef.current?.focus();
+          return;
+        case 'home':
+          setView('home');
+          bodyRef.current?.scrollTo({ top: 0 });
+          return;
+      }
+    },
+    [copy, openWidget, sendMessage],
+  );
+
+  const onChatAction = useCallback(
+    (a: ChatAction) => {
+      if (a === 'consultation') {
+        if (window.matchMedia('(max-width: 639px)').matches) onClose();
+        router.push('/consultation');
+        return;
+      }
+      onAction(a);
+    },
+    [onAction, onClose, router],
+  );
+
+  const onProductDemo = useCallback(
+    (p: ChatProductCard) => openWidget('demo', { intro: copy.demo.intro, preselect: { slug: p.slug, category: p.category } }),
+    [openWidget, copy.demo.intro],
+  );
+
+  const startOver = () => {
+    setItems([]);
+    setInput('');
+    setTyping(false);
+    setSheetOpen(false);
+    setView('home');
+    setActiveNav('home');
+    setSessionId(newId());
+    bodyRef.current?.scrollTo({ top: 0 });
   };
 
-  const handleSendMessage = async (text: string) => {
-    if (!text.trim() || isTyping) return;
-    setErrorText(null);
-
-    const userMessage: Message = { role: 'user', content: text.trim() };
-    const updatedMessages = [...messages, userMessage];
-    setMessages(updatedMessages);
-    setInputValue('');
-    setIsTyping(true);
-
-    try {
-      const historyPayload = messages.map(m => ({
-        role: m.role,
-        content: m.content
-      }));
-
-      const res = await fetch('/api/chat/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: sessionId,
-          message: text.trim(),
-          language: locale,
-          history: historyPayload
-        })
-      });
-
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok || !data?.success) {
-        throw new Error(data?.error || t('errors.generic'));
-      }
-
-      const assistantMessage: Message = { role: 'assistant', content: data.message };
-      const nextMessages = [...updatedMessages, assistantMessage];
-
-      const userExchanges = nextMessages.filter(m => m.role === 'user').length;
-      const hasCTAAlready = nextMessages.some(m => m.isCTA);
-
-      if (userExchanges >= 2 && !hasCTAAlready) {
-        nextMessages.push({
-          role: 'assistant',
-          content: t('ctaOffer'),
-          isCTA: true
-        });
-      }
-
-      setMessages(nextMessages);
-    } catch (err) {
-      console.error('[AI Consultant Client Error]', err);
-      setErrorText(t('errors.generic'));
-    } finally {
-      setIsTyping(false);
+  const renderWidget = (item: WidgetItem): ReactNode => {
+    switch (item.widget) {
+      case 'demo':
+        return <DemoFlow copy={copy} ctx={ctx} preselect={item.preselect} />;
+      case 'quote':
+        return <QuoteForm copy={copy} ctx={ctx} />;
+      case 'support':
+        return <SupportForm copy={copy} ctx={ctx} />;
+      case 'callback':
+        return <CallbackForm copy={copy} ctx={ctx} />;
+      case 'handoff':
+        return <HandoffCard copy={copy} ctx={ctx} onSchedule={() => onChatAction('consultation')} />;
+      case 'catalog':
+        return <CatalogBrowser copy={copy} onDemo={onProductDemo} />;
+      case 'language':
+        return <LanguagePicker copy={copy} value={chatLanguage} onPick={pickLanguage} />;
     }
   };
 
-  const quickActions = [
-    { label: t('actions.buildSoftware'), query: locale === 'es' ? 'Quiero construir un software' : 'I want to build software' },
-    { label: t('actions.modernizeSystems'), query: locale === 'es' ? 'Quiero modernizar mis sistemas' : 'I want to modernize legacy systems' },
-    { label: t('actions.aiAutomation'), query: locale === 'es' ? 'Quiero integrar inteligencia artificial y automatización' : 'I want AI and automation integration' },
-    { label: t('actions.estimateProject'), query: locale === 'es' ? '¿Cómo puedo estimar el costo de mi proyecto?' : 'How do I estimate project scope and cost?' }
-  ];
+  const renderItem = (item: ChatItem, isLast: boolean): ReactNode => {
+    switch (item.kind) {
+      case 'user':
+        return <UserBubble>{item.text}</UserBubble>;
+      case 'error':
+        return (
+          <BotRow>
+            <div className="flex flex-col items-start gap-1.5" role="alert">
+              <BotBubble>{item.text}</BotBubble>
+              <button type="button" onClick={() => sendMessage(item.retry)} className={cx(btn, 'h-8 text-[11.5px]')}>
+                <RotateCcw size={13} aria-hidden="true" />{copy.retry}
+              </button>
+            </div>
+          </BotRow>
+        );
+      case 'bot':
+        return (
+          <div className="flex flex-col gap-2">
+            <BotRow><BotBubble>{item.text}</BotBubble></BotRow>
+            {item.recommendation && (
+              <div className="pl-[34px]"><RecommendationCard rec={item.recommendation} copy={copy} /></div>
+            )}
+            {item.products && item.products.length > 0 && (
+              <div className="pl-[34px]"><ProductCards products={item.products} copy={copy} onDemo={onProductDemo} /></div>
+            )}
+            {item.actions && item.actions.length > 0 && (
+              <div className="pl-[34px]"><ActionButtons actions={item.actions} copy={copy} onAction={onChatAction} /></div>
+            )}
+            {isLast && !typing && item.suggestions && item.suggestions.length > 0 && (
+              <div className="pl-[34px]"><Suggestions items={item.suggestions} onPick={sendMessage} /></div>
+            )}
+          </div>
+        );
+      case 'widget':
+        return (
+          <div className="flex flex-col gap-2">
+            {item.intro && <BotRow><BotBubble>{item.intro}</BotBubble></BotRow>}
+            <BotRow wide>{renderWidget(item)}</BotRow>
+          </div>
+        );
+    }
+  };
+
+  const hasConversation = items.length > 0;
+
+  const body = (
+    <div
+      ref={bodyRef}
+      className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain bg-[#F6F9FD] px-3.5 py-3"
+      aria-live={view === 'chat' ? 'polite' : undefined}
+      aria-busy={typing}
+    >
+      {view === 'home' ? (
+        <Dashboard
+          copy={copy}
+          onAction={onAction}
+          onOpenMenu={() => setSheetOpen(true)}
+          onContinue={hasConversation ? () => setView('chat') : undefined}
+        />
+      ) : (
+        <>
+          {items.map((item, i) => (
+            <div key={item.id} data-last={i === items.length - 1 ? 'true' : undefined}>
+              {renderItem(item, i === items.length - 1)}
+            </div>
+          ))}
+          {typing && (
+            <BotRow>
+              <div
+                className="inline-flex items-center gap-1 rounded-[16px_16px_16px_6px] border border-[#DCE7F5] bg-white px-3 py-3"
+                role="status"
+                aria-label={copy.typing}
+              >
+                {[0, 1, 2].map((d) => (
+                  <i key={d} className="h-1.5 w-1.5 rounded-full bg-[#94A3B8] motion-safe:animate-bounce" style={{ animationDelay: `${d * 140}ms` }} />
+                ))}
+              </div>
+            </BotRow>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  const main = (
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {body}
+      <Composer
+        copy={copy}
+        mode={view}
+        value={input}
+        onChange={setInput}
+        onSubmit={() => sendMessage(input)}
+        disabled={typing}
+        inputRef={inputRef}
+        onAction={onAction}
+        onStartOver={startOver}
+        language={chatLanguage}
+        onLanguage={(code) => {
+          if (code === 'more') onAction('language');
+          else if (isLanguageCode(code)) pickLanguage(code);
+        }}
+      />
+      {sheetOpen && <MenuSheet copy={copy} onAction={onAction} onClose={() => setSheetOpen(false)} />}
+    </div>
+  );
 
   return (
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="HyperCode AI Consultant Chat"
-      className="fixed inset-0 sm:inset-auto sm:bottom-6 sm:right-6 sm:w-[440px] sm:h-[620px] sm:max-w-[calc(100vw-48px)] sm:max-h-[calc(100vh-48px)] sm:rounded-[24px] bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden pointer-events-auto transition-all duration-300"
-      style={{
-        boxShadow: '0 20px 50px -12px rgba(20, 91, 255, 0.15)'
-      }}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#145BFF] to-[#00C9A7] flex items-center justify-center text-white shadow-md shadow-blue-500/10">
-              <Bot className="w-5 h-5" />
-            </div>
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-slate-900 leading-none">{t('title')}</h2>
-            <div className="text-caption font-semibold text-emerald-600 mt-1 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {t('status')}
-            </div>
-          </div>
-        </div>
-        
+    <>
+      {expanded && open && (
         <button
-          onClick={onClose}
-          aria-label="Close panel"
-          className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-50 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer border-none outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/30"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
+          type="button"
+          tabIndex={-1}
+          aria-label={copy.restore}
+          onClick={() => setExpanded(false)}
+          className="fixed inset-0 hidden cursor-default bg-[#08162D]/45 backdrop-blur-[2px] pointer-events-auto lg:block"
+        />
+      )}
+      <div
+        role="dialog"
+        aria-labelledby="hc-ai-title"
+        hidden={!open}
+        className={cx(
+          'fixed inset-0 h-[100dvh] flex-col overflow-hidden bg-white pointer-events-auto',
+          'sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[760px] sm:max-h-[calc(100dvh-48px)] sm:w-[440px] sm:max-w-[calc(100vw-48px)]',
+          'sm:rounded-[24px] sm:border sm:border-[#DCE7F5] sm:shadow-[0_30px_80px_-20px_rgba(10,31,107,.45)]',
+          expanded && 'lg:bottom-1/2 lg:right-1/2 lg:w-[min(1060px,calc(100vw-64px))] lg:max-w-none lg:translate-x-1/2 lg:translate-y-1/2',
+          open ? 'flex' : 'hidden',
+        )}
+      >
+        <PanelHeader
+          copy={copy}
+          expanded={expanded}
+          canExpand
+          onExpand={() => setExpanded((e) => !e)}
+          onMinimize={onClose}
+          onClose={onClose}
+          onLanguage={() => onAction('language')}
+        />
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
-        {messages.length === 0 ? (
-          <div className="h-full flex flex-col justify-center py-6 text-center space-y-6">
-            <div className="space-y-3 px-4">
-              <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mx-auto text-[#145BFF] shadow-inner">
-                <Sparkles className="w-6 h-6 animate-pulse" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-800 leading-relaxed max-w-xs mx-auto">
-                {t('welcomeMessage')}
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 px-6">
-              {quickActions.map((action, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSendMessage(action.query)}
-                  className="w-full text-left bg-white border border-slate-200 text-slate-700 hover:text-[#145BFF] hover:border-[#145BFF]/30 hover:bg-blue-50/10 font-semibold px-4 py-3.5 rounded-2xl transition duration-200 shadow-2xs hover:shadow-xs active:scale-[0.98] cursor-pointer text-body-sm flex items-center justify-between outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/30"
-                >
-                  <span>{action.label}</span>
-                  <Sparkles className="w-3.5 h-3.5 text-slate-350 shrink-0 ml-2" />
-                </button>
-              ))}
-            </div>
+        {expanded ? (
+          <div className="flex min-h-0 flex-1">
+            <Sidebar copy={copy} active={view === 'home' ? 'home' : activeNav} onAction={onAction} language={chatLanguage} onLanguage={() => onAction('language')} />
+            {main}
           </div>
         ) : (
-          <div className="space-y-4">
-            {messages.map((m, idx) => {
-              const isBot = m.role === 'assistant';
-              if (m.isCTA) {
-                return (
-                  <div
-                    key={idx}
-                    className="p-5 bg-white border border-slate-200 rounded-[20px] text-slate-800 space-y-4 shadow-sm text-left animate-fadeIn max-w-[90%] mr-auto"
-                  >
-                    <div className="flex items-center gap-2 pb-1 text-slate-905">
-                      <Bot className="w-4 h-4 text-[#145BFF]" />
-                      <span className="text-xs font-bold tracking-wide">
-                        {t('title')}
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold text-slate-700 leading-relaxed">
-                      {m.content}
-                    </p>
-                    <div className="flex flex-col gap-2 pt-1">
-                      <a
-                        href={`/${locale}/consultation`}
-                        className="w-full h-11 bg-[#145BFF] hover:bg-blue-700 text-white font-extrabold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/10 transition duration-200 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 text-center"
-                      >
-                        <Calendar className="w-4 h-4" />
-                        <span>{t('actions.scheduleConsultation')}</span>
-                      </a>
-                      <a
-                        href={`/${locale}/contact`}
-                        className="w-full h-11 bg-white border border-slate-200 hover:bg-slate-50 text-slate-705 font-bold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition duration-200 outline-none focus-visible:ring-2 focus-visible:ring-slate-300 text-center"
-                      >
-                        <Mail className="w-4 h-4" />
-                        <span>{t('actions.contactHyperCode')}</span>
-                      </a>
-                    </div>
-                  </div>
-                );
-              }
-
-              return (
-                <div
-                  key={idx}
-                  className={`flex gap-3 max-w-[85%] text-left ${isBot ? 'mr-auto' : 'ml-auto flex-row-reverse'}`}
-                >
-                  <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 shadow-3xs select-none ${
-                    isBot ? 'bg-blue-50 border-blue-100 text-[#145BFF]' : 'bg-slate-100 border-slate-200 text-slate-500'
-                  }`}>
-                    {isBot ? <Bot size={15} /> : <User size={15} />}
-                  </div>
-                  <div className={`p-3.5 rounded-[18px] border text-xs font-semibold leading-relaxed ${
-                    isBot ? 'bg-white border-slate-200 text-slate-700 shadow-2xs' : 'bg-[#145BFF]/10 border-[#145BFF]/20 text-slate-800'
-                  }`}>
-                    <p className="whitespace-pre-wrap">{m.content}</p>
-                  </div>
-                </div>
-              );
-            })}
-
-            {errorText && (
-              <div className="p-4 bg-rose-50 border border-rose-100 text-rose-700 rounded-[18px] text-xs font-bold text-left animate-fadeIn">
-                {errorText}
-              </div>
-            )}
-
-            {isTyping && (
-              <div className="flex gap-3 max-w-[80%] text-left mr-auto select-none items-center">
-                <div className="w-8 h-8 rounded-full border border-blue-100 bg-blue-50 text-[#145BFF] flex items-center justify-center shrink-0 shadow-3xs">
-                  <Bot size={15} className="animate-pulse" />
-                </div>
-                <div className="p-3.5 rounded-[18px] border border-slate-200 bg-white text-slate-400 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                  <span>{t('typing')}</span>
-                  <span className="flex items-center gap-0.5 mt-0.5">
-                    <span className="w-1 h-1 rounded-full bg-slate-350 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1 h-1 rounded-full bg-slate-350 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1 h-1 rounded-full bg-slate-350 animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+          main
         )}
-        <div ref={messagesEndRef} />
+
+        <BrandFooter copy={copy} />
       </div>
-
-      {/* Sticky Bottom Input Bar */}
-      <div className="p-3 border-t border-slate-100 bg-white flex items-center gap-2 shrink-0">
-        <button
-          onClick={handleStartOver}
-          title={t('actions.resetChat')}
-          aria-label="Reset chat and start fresh"
-          className="w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
-        >
-          <RefreshCw className="w-4.5 h-4.5" />
-        </button>
-
-        <div className="relative flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-xl focus-within:bg-white focus-within:border-[#145BFF] focus-within:ring-2 focus-within:ring-[#145BFF]/25 transition duration-200 h-11 px-3">
-          <input
-            ref={chatInputRef}
-            type="text"
-            placeholder={t('placeholder')}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && inputValue.trim()) handleSendMessage(inputValue);
-            }}
-            disabled={isTyping}
-            aria-label="Type message text"
-            className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none outline-none font-semibold disabled:opacity-50"
-          />
-        </div>
-
-        <button
-          onClick={() => handleSendMessage(inputValue)}
-          disabled={!inputValue.trim() || isTyping}
-          aria-label="Send message"
-          className="w-11 h-11 bg-[#145BFF] disabled:bg-slate-100 disabled:text-slate-400 hover:bg-blue-700 text-white rounded-xl flex items-center justify-center cursor-pointer transition duration-200 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF] focus-visible:ring-offset-1"
-        >
-          <Send className="w-4.5 h-4.5" />
-        </button>
-      </div>
-    </div>
+    </>
   );
 }
