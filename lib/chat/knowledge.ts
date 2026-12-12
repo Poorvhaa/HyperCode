@@ -83,6 +83,21 @@ ${services}`;
   return knowledgeCache;
 }
 
+/** Capability titles for a product card, with the public status they share (if any). */
+function cardCapabilities(product: SoftwareProduct): Pick<ChatProductCard, 'capabilities' | 'capabilityNote'> {
+  const caps = publicCapabilities(product.capabilities).slice(0, 6);
+  if (!caps.length) return { capabilities: [], capabilityNote: null };
+  const labels = new Set(caps.map((c) => FEATURE_STATUS_PUBLIC_LABEL[c.status] ?? ''));
+  if (labels.size === 1) return { capabilities: caps.map((c) => c.title), capabilityNote: [...labels][0] || null };
+  return {
+    capabilities: caps.map((c) => {
+      const label = FEATURE_STATUS_PUBLIC_LABEL[c.status];
+      return label ? `${c.title} (${label.toLowerCase()})` : c.title;
+    }),
+    capabilityNote: null,
+  };
+}
+
 export function getProductCards(slugs: string[], limit = 3): ChatProductCard[] {
   const seen = new Set<string>();
   const cards: ChatProductCard[] = [];
@@ -101,6 +116,7 @@ export function getProductCards(slugs: string[], limit = 3): ChatProductCard[] {
       category: item.category,
       categoryName: item.categoryName,
       includedIn: item.includedIn,
+      ...cardCapabilities(product),
     });
     if (cards.length >= limit) break;
   }

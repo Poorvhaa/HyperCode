@@ -1,5 +1,5 @@
 /**
- * HyperCode AI Business Consultant 2.0: types and constants shared by the chat
+ * HyperCode AI Business Consultant 2.1: types and constants shared by the chat
  * API routes and the client panel. Keep this file free of server-only imports
  * and product data so the client bundle stays small.
  */
@@ -32,6 +32,10 @@ export interface ChatProductCard {
   categoryName: string;
   /** Set when the product is delivered inside another product page. */
   includedIn?: string;
+  /** Up to six capability titles from the catalog. */
+  capabilities?: string[];
+  /** Public status shared by every listed capability, e.g. "Available through custom development". */
+  capabilityNote?: string | null;
 }
 
 export interface ChatRecommendation {
@@ -56,7 +60,7 @@ export interface ChatCatalogCategory {
   products: (ChatProductCard & { demoValue: string })[];
 }
 
-export type ChatRequestType = 'demo' | 'quote' | 'support' | 'callback';
+export type ChatRequestType = 'demo' | 'consultation' | 'quote' | 'support' | 'callback';
 
 export interface ChatRequestResult {
   success: boolean;
@@ -64,15 +68,24 @@ export interface ChatRequestResult {
   mode?: 'live' | 'dry-run';
   /** Issued only after the request was saved. */
   reference?: string | null;
+  /** True when this request had already been saved (a retry or double submit); the original reference is returned. */
   duplicate?: boolean;
   redacted?: boolean;
   error?: string;
+  /** Why it failed: the visitor can fix "validation"; "busy" and "server" are worth retrying. */
+  errorKind?: 'validation' | 'busy' | 'server';
 }
 
 export const DEMO_INDUSTRIES = ['retail', 'distribution', 'manufacturing', 'healthcare', 'other'] as const;
 export const DEMO_TIME_WINDOWS = ['morning', 'afternoon', 'evening', 'any'] as const;
 export const DEMO_TYPES = ['online', 'phone'] as const;
 export const CONTACT_METHODS = ['email', 'phone', 'whatsapp'] as const;
+
+export const CONSULT_SERVICES = [
+  'custom-software', 'website', 'mobile-app', 'digital-marketing', 'ai-automation', 'cloud-infrastructure',
+  'erp', 'business-software', 'it-consulting', 'payment-gateway', 'other',
+] as const;
+export const CONSULT_MEETINGS = ['video', 'phone'] as const;
 
 export const QUOTE_PROJECT_TYPES = [
   'custom-software', 'website-ecommerce', 'mobile-app', 'ai-automation', 'cloud-devops',

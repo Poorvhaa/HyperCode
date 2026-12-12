@@ -5,13 +5,15 @@ import { getSupabaseServer } from '@/lib/supabase-server';
 import { isRateLimited, getClientIp, sanitizeInput } from '@/lib/security';
 import { buildKnowledge, getProductCards, matchProducts } from '@/lib/chat/knowledge';
 import { redactSensitive } from '@/lib/chat/safety';
+import { describeAiError, parseModelReply } from '@/lib/chat/reply';
 import { CHAT_LANGUAGES, CHAT_LANGUAGE_CODES, type ChatAction, type ChatReplyPayload } from '@/lib/chat/shared';
 
 /**
- * HyperCode AI Business Consultant 2.0: chat endpoint.
+ * HyperCode AI Business Consultant 2.1: chat endpoint.
  * - Answers are grounded in the site's own catalog and services (lib/chat/knowledge).
  * - Card numbers, one-time codes and ID numbers are removed before storage or model calls.
  * - Storing the transcript is best effort: if the database is unavailable the visitor still gets an answer.
+ * - The model's JSON is read leniently (lib/chat/reply): only the answer text is required.
  */
 
 const schema = z.object({
@@ -27,20 +29,6 @@ const schema = z.object({
   })).max(40).optional(),
 });
 
-const replySchema = z.object({
-  reply: z.string().min(1).max(2500),
-  products: z.array(z.string().max(80)).max(6).optional().default([]),
-  recommendation: z.object({
-    title: z.string().min(1).max(160),
-    sections: z.array(z.object({
-      label: z.string().min(1).max(80),
-      text: z.string().min(1).max(500),
-    })).min(1).max(8),
-  }).nullable().optional().default(null),
-  suggestions: z.array(z.string().min(1).max(90)).max(4).optional().default([]),
-  actions: z.array(z.enum(['demo', 'quote', 'expert', 'consultation'])).max(4).optional().default([]),
-});
-
 const apiKey = process.env.OPENAI_API_KEY;
 const openai = apiKey ? new OpenAI({ apiKey }) : null;
 const MODEL = 'gpt-4o-mini';
@@ -51,7 +39,7 @@ function languageName(code: string): string {
 }
 
 function systemPrompt(replyLanguage: string): string {
-  return `You are "HyperCode AI Business Consultant 2.0", the AI assistant on hypercodeit.com for HyperCode. You are an AI assistant, not a human. If anyone asks, say so plainly, and offer "Talk to an Expert" to reach the HyperCode team.
+  return `You are "HyperCode AI Business Consultant 2.1", the AI assistant on hypercodeit.com for HyperCode. You are an AI assistant, not a human. If anyone asks, say so plainly, and offer "Talk to an Expert" to reach the HyperCode team.
 
 Your goal: understand the visitor's business and problem, recommend the right HyperCode software or services, and guide them to one next step: a free demo, a consultation, a quotation request or talking to the team.
 
@@ -77,8 +65,8 @@ Respond with one JSON object only:
     "title": string,
     "sections": [{ "label": string, "text": string }]  // use these labels, translated: Identified challenge, Recommended solution, Suggested modules, Automation opportunities, Expected benefits, Implementation considerations, Suggested next step
   },
-  "suggestions": string[],  // 0–3 short replies the visitor might send next
-  "actions": string[]       // zero or more of "demo", "quote", "expert", "consultation"
+  "suggestions": string[],  // 0–3 short replies (under 60 characters) the visitor might send next
+  "actions": string[]       // zero or more of exactly "demo", "quote", "expert", "consultation" (consultation opens a free consultation request form)
 }
 
 KNOWLEDGE
@@ -207,19 +195,20 @@ export async function POST(req: Request) {
           { role: 'user', content: userText },
         ],
       });
-      const raw = response.choices[0]?.message?.content ?? '';
-      const result = replySchema.safeParse(JSON.parse(raw));
-      if (!result.success) throw new Error('Model reply did not match the expected shape.');
-      const r = result.data;
+      const choice = response.choices[0];
+      const parsedReply = parseModelReply(choice?.message?.content ?? '');
+      if (!parsedReply.ok) throw new Error(`Model reply unusable: ${parsedReply.reason} (finish_reason=${choice?.finish_reason ?? 'none'})`);
+      const r = parsedReply.value;
+      if (r.dropped.length) console.warn('[API Message] Dropped malformed reply parts:', r.dropped.join(', '));
       payload = {
-        message: r.reply.replace(/\*\*/g, '').trim(),
+        message: r.reply,
         products: getProductCards(r.products),
         recommendation: r.recommendation,
         suggestions: r.suggestions,
-        actions: [...new Set(r.actions)],
+        actions: r.actions,
       };
     } catch (aiErr) {
-      console.error('[API Message] AI reply unavailable (using fallback):', aiErr instanceof Error ? aiErr.message : aiErr);
+      console.error('[API Message] AI reply unavailable (using fallback):', describeAiError(aiErr));
       payload = fallbackReply(userText, language);
     }
 

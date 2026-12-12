@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight, CalendarCheck, Clock, Headset, Mail, MapPin, MessageCircle, Phone, Search, LoaderCircle, Bot,
-  Languages, FileText, ExternalLink, Sparkles,
+  ArrowRight, CalendarCheck, ChevronDown, ChevronUp, Clock, Headset, LayoutGrid, Mail, MapPin, MessageCircle, MessagesSquare, Phone,
+  Search, LoaderCircle, Bot, Languages, FileText, ExternalLink, Sparkles, Wrench,
 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { SoftwareIcon } from '@/components/software/software-icon';
@@ -20,32 +20,94 @@ const WHATSAPP_DISPLAY = '+91 90231 24162';
 /* ------------------------------------------------------------ Product card */
 
 export function ProductCards({
-  products, copy, onDemo,
-}: { products: ChatProductCard[]; copy: ConsultantCopy; onDemo: (p: ChatProductCard) => void }) {
+  products, copy, onDemo, onConsult, onViewCategory,
+}: {
+  products: ChatProductCard[];
+  copy: ConsultantCopy;
+  onDemo: (p: ChatProductCard) => void;
+  onConsult: () => void;
+  onViewCategory: (categoryId: string) => void;
+}) {
+  const { categories } = useCatalog();
+  const [open, setOpen] = useState<string | null>(null);
+  const category = categories?.find((c) => c.id === products[0]?.category);
+  const shortName = category?.name.replace(/\s+Software$/i, '') ?? '';
+
   return (
     <div className="flex flex-col gap-2">
-      {products.map((p) => (
-        <div key={p.slug} className="flex items-start gap-2.5 rounded-2xl border border-[#DCE7F5] bg-white p-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#EEF4FF] text-[#145BFF]">
-            <SoftwareIcon name={p.icon} size={18} aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[12.8px] font-bold leading-tight text-[#08162D]">{p.name}</div>
-            <div className="mt-0.5 text-[10.5px] font-semibold text-[#64748B]">
-              {p.includedIn ? fill(copy.product.includedIn, { name: p.includedIn }) : p.categoryName}
-            </div>
-            <p className="mt-1 line-clamp-2 text-[11.5px] leading-[1.45] text-[#334155]">{p.summary}</p>
-            <div className="mt-2 flex gap-1.5">
-              <Link href={p.href} className={cx(btn, 'h-8 px-3 text-[11.5px]')}>
-                {copy.product.details} <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-              <button type="button" onClick={() => onDemo(p)} className={cx(btnPrimary, 'h-8 px-3 text-[11.5px]')}>
-                <CalendarCheck size={13} aria-hidden="true" /> {copy.product.demo}
-              </button>
+      {products.map((p) => {
+        const caps = p.capabilities ?? [];
+        const expanded = open === p.slug;
+        const capsId = `hc-caps-${p.slug}`;
+        return (
+          <div key={p.slug} className="flex items-start gap-2.5 rounded-2xl border border-[#DCE7F5] bg-white p-3">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-[#EEF4FF] text-[#145BFF]">
+              <SoftwareIcon name={p.icon} size={19} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-extrabold leading-tight text-[#08162D]">{p.name}</div>
+              <div className="mt-0.5 text-[10.5px] font-bold text-[#64748B]">
+                {p.includedIn ? fill(copy.product.includedIn, { name: p.includedIn }) : p.categoryName}
+              </div>
+              <p className="mt-1.5 text-[11.8px] leading-[1.5] text-[#334155]">{p.summary}</p>
+              {caps.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={capsId}
+                  onClick={() => setOpen(expanded ? null : p.slug)}
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold text-[#145BFF] hover:underline cursor-pointer"
+                >
+                  {expanded ? copy.product.less : copy.product.capabilities}
+                  {expanded ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
+                </button>
+              )}
+              {expanded && (
+                <div id={capsId} className="mt-1.5">
+                  <ul className="flex flex-wrap gap-1">
+                    {caps.map((c) => (
+                      <li key={c} className="rounded-md border border-[#DCE7F5] bg-[#F1F7FF] px-1.5 py-0.5 text-[10.3px] font-bold text-[#284A8C]">{c}</li>
+                    ))}
+                  </ul>
+                  {p.capabilityNote && <p className="mt-1 text-[10.5px] font-semibold text-[#7A5200]">{p.capabilityNote}</p>}
+                </div>
+              )}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <Link href={p.href} className={cx(btn, 'h-[30px] rounded-[10px] px-3 text-[11.5px]')}>
+                  {copy.product.details} <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+                <button type="button" onClick={() => onDemo(p)} className={cx(btnPrimary, 'h-[30px] rounded-[10px] px-3 text-[11.5px]')}>
+                  <CalendarCheck size={13} aria-hidden="true" /> {copy.product.demo}
+                </button>
+              </div>
             </div>
           </div>
+        );
+      })}
+
+      <div className="flex items-start gap-2.5 rounded-2xl border border-dashed border-[#B9CCEB] bg-[#FBFCFF] p-3">
+        <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-[#F0FAEA] text-[#2F7A0A]">
+          <Wrench size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-extrabold leading-tight text-[#08162D]">{copy.product.customTitle}</div>
+          <p className="mt-1 text-[11.8px] leading-[1.45] text-[#64748B]">{copy.product.customBody}</p>
+          <button type="button" onClick={onConsult} className={cx(btn, 'mt-2 h-[30px] rounded-[10px] px-3 text-[11.5px]')}>
+            <MessagesSquare size={13} aria-hidden="true" />{copy.product.customCta}
+          </button>
         </div>
-      ))}
+      </div>
+
+      {category && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => onViewCategory(category.id)} className={chip(false)}>
+            <LayoutGrid size={12} aria-hidden="true" />{fill(copy.product.viewAll, { count: category.products.length, category: shortName })}
+          </button>
+          <Link href={category.href} className={chip(false)}>
+            {fill(copy.product.visit, { name: category.name })} <ArrowRight size={12} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -190,12 +252,12 @@ export function HandoffCard({
 /* --------------------------------------------------------- Catalog browser */
 
 export function CatalogBrowser({
-  copy, onDemo,
-}: { copy: ConsultantCopy; onDemo: (p: ChatProductCard) => void }) {
+  copy, onDemo, initialCategory,
+}: { copy: ConsultantCopy; onDemo: (p: ChatProductCard) => void; initialCategory?: string }) {
   const { categories, failed } = useCatalog();
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(initialCategory ?? null);
   const [query, setQuery] = useState('');
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(Boolean(initialCategory));
 
   const total = categories?.reduce((n, c) => n + c.products.length, 0) ?? 0;
   const current = categories?.find((c) => c.id === (active ?? categories[0]?.id));

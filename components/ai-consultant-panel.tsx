@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useRouter } from '@/i18n/routing';
 import { RotateCcw } from 'lucide-react';
 import {
   CHAT_LANGUAGES, CHAT_LANGUAGE_CODES, type ChatAction, type ChatLanguageCode, type ChatProductCard,
@@ -9,15 +8,16 @@ import {
 } from '@/lib/chat/shared';
 import type { SoftwareCategoryId } from '@/lib/software/types';
 import { fill, getCopy } from './ai-consultant/copy';
-import { isPromptAction, type PanelAction, type RequestContext } from './ai-consultant/data';
-import { CallbackForm, DemoFlow, QuoteForm, SupportForm } from './ai-consultant/forms';
+import { isIndiaTimezone, isPromptAction, type PanelAction, type RequestContext } from './ai-consultant/data';
+import { CallbackForm, ConsultationForm, DemoFlow, QuoteForm, SupportForm } from './ai-consultant/forms';
 import { BrandFooter, Composer, Dashboard, MenuSheet, PanelHeader, Sidebar } from './ai-consultant/shell';
 import { BotBubble, BotRow, UserBubble, btn, cx } from './ai-consultant/ui';
 import {
   ActionButtons, CatalogBrowser, HandoffCard, LanguagePicker, ProductCards, RecommendationCard, Suggestions,
 } from './ai-consultant/widgets';
+import { ListenButton, useSpeakText, voiceLanguageFor, type VoiceLanguage } from './ai-consultant/voice';
 
-type Widget = 'demo' | 'quote' | 'support' | 'callback' | 'handoff' | 'catalog' | 'language';
+type Widget = 'demo' | 'consultation' | 'quote' | 'support' | 'callback' | 'handoff' | 'catalog' | 'language';
 
 type ChatItem =
   | { id: string; kind: 'user'; text: string }
@@ -30,7 +30,15 @@ type ChatItem =
       suggestions?: string[];
       actions?: ChatAction[];
     }
-  | { id: string; kind: 'widget'; widget: Widget; intro?: string; preselect?: { slug: string; category: SoftwareCategoryId } }
+  | {
+      id: string;
+      kind: 'widget';
+      widget: Widget;
+      intro?: string;
+      preselect?: { slug: string; category: SoftwareCategoryId };
+      /** Catalog opened on this category. */
+      category?: string;
+    }
   | { id: string; kind: 'error'; text: string; retry: string };
 
 type WidgetItem = Extract<ChatItem, { kind: 'widget' }>;
@@ -49,13 +57,13 @@ const newId = () =>
 const isLanguageCode = (v: string): v is ChatLanguageCode => (CHAT_LANGUAGE_CODES as string[]).includes(v);
 
 /**
- * HyperCode AI Business Consultant 2.0 panel. It stays mounted after the first
+ * HyperCode AI Business Consultant 2.1 panel. It stays mounted after the first
  * open, so closing or minimizing keeps the conversation for this page session.
  */
 export default function AIConsultantPanel({ open, onClose, locale }: AIConsultantPanelProps) {
   const uiLocale: 'en' | 'es' = locale === 'es' ? 'es' : 'en';
   const copy = getCopy(uiLocale);
-  const router = useRouter();
+  const india = useMemo(isIndiaTimezone, []);
 
   const [sessionId, setSessionId] = useState(newId);
   const [items, setItems] = useState<ChatItem[]>([]);
@@ -66,6 +74,9 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
   const [expanded, setExpanded] = useState(false);
   const [activeNav, setActiveNav] = useState<PanelAction | null>('home');
   const [chatLanguage, setChatLanguage] = useState<ChatLanguageCode>(uiLocale);
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguage>(() => voiceLanguageFor(uiLocale, india));
+  const speech = useSpeakText();
+  const { stop: stopSpeech } = speech;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -74,9 +85,24 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
     itemsRef.current = items;
   }, [items]);
 
+  // Reading aloud stops when the panel closes or minimizes.
+  useEffect(() => {
+    if (!open) stopSpeech();
+  }, [open, stopSpeech]);
+
+  const goHome = useCallback(() => {
+    setView('home');
+    setActiveNav('home');
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, []);
+  const askQuestion = useCallback(() => {
+    setActiveNav('chat');
+    inputRef.current?.focus();
+  }, []);
+
   const ctx: RequestContext = useMemo(
-    () => ({ sessionId, locale: uiLocale, chatLanguage }),
-    [sessionId, uiLocale, chatLanguage],
+    () => ({ sessionId, locale: uiLocale, chatLanguage, goHome, askQuestion }),
+    [sessionId, uiLocale, chatLanguage, goHome, askQuestion],
   );
 
   // Keep the newest message in view; tall cards scroll to their top instead.
@@ -135,7 +161,7 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
       if (!text || typing) return;
       setInput('');
       setSheetOpen(false);
-      setActiveNav('consultation');
+      setActiveNav('chat');
 
       const history = itemsRef.current
         .filter((m): m is Extract<ChatItem, { kind: 'user' | 'bot' }> => m.kind === 'user' || m.kind === 'bot')
@@ -181,10 +207,11 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
   const pickLanguage = useCallback(
     (code: ChatLanguageCode) => {
       setChatLanguage(code);
+      setVoiceLang(voiceLanguageFor(code, india));
       const label = CHAT_LANGUAGES.find((l) => l.code === code)?.label ?? code;
       push({ id: newId(), kind: 'bot', text: fill(copy.languagePicker.confirm, { language: label }) });
     },
-    [push, copy.languagePicker.confirm],
+    [push, copy.languagePicker.confirm, india],
   );
 
   const onAction = useCallback(
@@ -198,6 +225,9 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
       switch (action) {
         case 'demo':
           openWidget('demo', { intro: copy.demo.intro });
+          return;
+        case 'consultation':
+          openWidget('consultation', { intro: copy.consultation.intro });
           return;
         case 'quote':
           openWidget('quote', { intro: copy.quote.intro });
@@ -220,30 +250,19 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
           setView('home');
           setSheetOpen(true);
           return;
-        case 'consultation':
+        case 'chat':
           if (itemsRef.current.length) setView('chat');
           inputRef.current?.focus();
           return;
         case 'home':
-          setView('home');
-          bodyRef.current?.scrollTo({ top: 0 });
+          goHome();
           return;
       }
     },
-    [copy, openWidget, sendMessage],
+    [copy, openWidget, sendMessage, goHome],
   );
 
-  const onChatAction = useCallback(
-    (a: ChatAction) => {
-      if (a === 'consultation') {
-        if (window.matchMedia('(max-width: 639px)').matches) onClose();
-        router.push('/consultation');
-        return;
-      }
-      onAction(a);
-    },
-    [onAction, onClose, router],
-  );
+  const onChatAction = useCallback((a: ChatAction) => onAction(a), [onAction]);
 
   const onProductDemo = useCallback(
     (p: ChatProductCard) => openWidget('demo', { intro: copy.demo.intro, preselect: { slug: p.slug, category: p.category } }),
@@ -257,6 +276,7 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
     setSheetOpen(false);
     setView('home');
     setActiveNav('home');
+    stopSpeech();
     setSessionId(newId());
     bodyRef.current?.scrollTo({ top: 0 });
   };
@@ -265,6 +285,8 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
     switch (item.widget) {
       case 'demo':
         return <DemoFlow copy={copy} ctx={ctx} preselect={item.preselect} />;
+      case 'consultation':
+        return <ConsultationForm copy={copy} ctx={ctx} />;
       case 'quote':
         return <QuoteForm copy={copy} ctx={ctx} />;
       case 'support':
@@ -272,9 +294,9 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
       case 'callback':
         return <CallbackForm copy={copy} ctx={ctx} />;
       case 'handoff':
-        return <HandoffCard copy={copy} ctx={ctx} onSchedule={() => onChatAction('consultation')} />;
+        return <HandoffCard copy={copy} ctx={ctx} onSchedule={() => onAction('consultation')} />;
       case 'catalog':
-        return <CatalogBrowser copy={copy} onDemo={onProductDemo} />;
+        return <CatalogBrowser copy={copy} onDemo={onProductDemo} initialCategory={item.category} />;
       case 'language':
         return <LanguagePicker copy={copy} value={chatLanguage} onPick={pickLanguage} />;
     }
@@ -299,11 +321,28 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
         return (
           <div className="flex flex-col gap-2">
             <BotRow><BotBubble>{item.text}</BotBubble></BotRow>
+            {speech.supported && (
+              <div className="-mt-1 pl-[34px]">
+                <ListenButton
+                  copy={copy}
+                  playing={speech.speakingId === item.id}
+                  onToggle={() => (speech.speakingId === item.id ? speech.stop() : speech.speak(item.id, item.text, voiceLanguageFor(chatLanguage, india)))}
+                />
+              </div>
+            )}
             {item.recommendation && (
               <div className="pl-[34px]"><RecommendationCard rec={item.recommendation} copy={copy} /></div>
             )}
             {item.products && item.products.length > 0 && (
-              <div className="pl-[34px]"><ProductCards products={item.products} copy={copy} onDemo={onProductDemo} /></div>
+              <div className="pl-[34px]">
+                <ProductCards
+                  products={item.products}
+                  copy={copy}
+                  onDemo={onProductDemo}
+                  onConsult={() => onAction('consultation')}
+                  onViewCategory={(category) => openWidget('catalog', { category })}
+                />
+              </div>
             )}
             {item.actions && item.actions.length > 0 && (
               <div className="pl-[34px]"><ActionButtons actions={item.actions} copy={copy} onAction={onChatAction} /></div>
@@ -332,15 +371,16 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
       aria-live={view === 'chat' ? 'polite' : undefined}
       aria-busy={typing}
     >
-      {view === 'home' ? (
+      {view === 'home' && (
         <Dashboard
           copy={copy}
           onAction={onAction}
           onOpenMenu={() => setSheetOpen(true)}
           onContinue={hasConversation ? () => setView('chat') : undefined}
         />
-      ) : (
-        <>
+      )}
+      {/* The conversation stays mounted while the dashboard shows, so forms keep their progress and results. */}
+      <div className={view === 'home' ? 'hidden' : 'contents'}>
           {items.map((item, i) => (
             <div key={item.id} data-last={i === items.length - 1 ? 'true' : undefined}>
               {renderItem(item, i === items.length - 1)}
@@ -359,8 +399,7 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
               </div>
             </BotRow>
           )}
-        </>
-      )}
+      </div>
     </div>
   );
 
@@ -382,6 +421,9 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
           if (code === 'more') onAction('language');
           else if (isLanguageCode(code)) pickLanguage(code);
         }}
+        open={open}
+        voiceLang={voiceLang}
+        onVoiceLang={setVoiceLang}
       />
       {sheetOpen && <MenuSheet copy={copy} onAction={onAction} onClose={() => setSheetOpen(false)} />}
     </div>

@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import {
-  CalendarCheck, LayoutGrid, Code, Globe, Smartphone, Megaphone, Bot, Cloud, ScanLine, Calculator, Headset,
+  CalendarCheck, MessagesSquare, LayoutGrid, Code, Globe, Smartphone, Megaphone, Bot, Cloud, ScanLine, Calculator, Headset,
   Sparkles, Layers, TrendingUp, Users, LifeBuoy, RotateCcw, CreditCard, Handshake, Mail, Languages,
   type LucideIcon,
 } from 'lucide-react';
-import type { ChatCatalogCategory, ChatRequestResult } from '@/lib/chat/shared';
+import type { ChatCatalogCategory, ChatLanguageCode, ChatRequestResult } from '@/lib/chat/shared';
 
 /** Everything a tile, menu item, sidebar entry or AI suggestion can trigger. */
 export type PanelAction =
   | 'demo' | 'catalog' | 'custom' | 'web' | 'mobile' | 'marketing' | 'ai' | 'cloud' | 'assessment' | 'quote'
   | 'expert' | 'modernize' | 'support' | 'payments' | 'staffing' | 'partnership' | 'services' | 'language'
-  | 'contact' | 'consultation' | 'home' | 'industry' | 'menu';
+  | 'contact' | 'consultation' | 'chat' | 'home' | 'industry' | 'menu';
 
 /** Actions answered by sending a preset question to the AI. */
 export const PROMPT_ACTIONS = [
@@ -37,7 +37,7 @@ export const TILES: { key: TileKey; icon: LucideIcon; accent?: boolean }[] = [
 ];
 
 export type MenuItemKey =
-  | 'demo' | 'assessment' | 'quote' | 'catalog' | 'custom' | 'modernize' | 'web' | 'mobile' | 'payments'
+  | 'demo' | 'consultation' | 'assessment' | 'quote' | 'catalog' | 'custom' | 'modernize' | 'web' | 'mobile' | 'payments'
   | 'marketing' | 'ai' | 'cloud' | 'staffing' | 'partnership' | 'services' | 'support' | 'expert' | 'contact' | 'language';
 
 export const MENU_GROUPS: {
@@ -46,7 +46,8 @@ export const MENU_GROUPS: {
   items: { key: MenuItemKey; icon: LucideIcon }[];
 }[] = [
   { key: 'start', icon: Sparkles, items: [
-    { key: 'demo', icon: CalendarCheck }, { key: 'assessment', icon: ScanLine }, { key: 'quote', icon: Calculator },
+    { key: 'demo', icon: CalendarCheck }, { key: 'consultation', icon: MessagesSquare }, { key: 'assessment', icon: ScanLine },
+    { key: 'quote', icon: Calculator },
   ] },
   { key: 'solutions', icon: Layers, items: [
     { key: 'catalog', icon: LayoutGrid }, { key: 'custom', icon: Code }, { key: 'modernize', icon: RotateCcw },
@@ -116,17 +117,34 @@ export function useCatalog(): { categories: ChatCatalogCategory[] | null; failed
   return { categories, failed };
 }
 
+/** One id per form; retries reuse it so the server saves the request only once. */
+export function newRequestId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
+ * Sends a request. Success is reported only when the server says so; network
+ * errors, time-outs and unreadable replies all come back as a retryable failure.
+ */
 export async function submitChatRequest(body: Record<string, unknown>): Promise<ChatRequestResult> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 25_000);
   try {
     const res = await fetch('/api/chat/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as ChatRequestResult | null;
-    return data ?? { success: false };
+    if (!data || typeof data.success !== 'boolean') return { success: false, errorKind: 'server' };
+    if (!res.ok && data.success) return { success: false, errorKind: 'server' };
+    return data;
   } catch {
-    return { success: false };
+    return { success: false, errorKind: 'server' };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -134,5 +152,8 @@ export async function submitChatRequest(body: Record<string, unknown>): Promise<
 export interface RequestContext {
   sessionId: string;
   locale: 'en' | 'es';
-  chatLanguage: string;
+  chatLanguage: ChatLanguageCode;
+  /** Return to the dashboard / focus the message box after a request is sent. */
+  goHome: () => void;
+  askQuestion: () => void;
 }

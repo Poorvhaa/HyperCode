@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import type { ReactNode } from 'react';
-import { Info, Check } from 'lucide-react';
+import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
+import { Info, Check, Pencil, TriangleAlert } from 'lucide-react';
+import { isValidEmail } from '@/lib/chat/validation';
 
 /** Shared building blocks for the AI Business Consultant panel. */
 
@@ -106,15 +107,34 @@ export function Note({ children, tone = 'info', icon }: { children: ReactNode; t
   );
 }
 
+/** Inline field error, announced politely to screen readers. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <span id={id} aria-live="polite" className="flex items-start gap-1 text-[10.8px] font-bold leading-[1.35] text-rose-600">
+      <TriangleAlert size={12} className="mt-px shrink-0" aria-hidden="true" />{children}
+    </span>
+  );
+}
+
 export function Field({
-  label, error, children, hint,
-}: { label: string; error?: string; children: ReactNode; hint?: string }) {
+  label, error, children, hint, after,
+}: { label: string; error?: string; children: ReactNode; hint?: ReactNode; after?: ReactNode }) {
+  const id = useId();
+  const describedBy = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
+  // The control is named by the label text alone (not by the hint or error inside the <label>).
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string; 'aria-labelledby'?: string }>, {
+        'aria-labelledby': `${id}-label`,
+        ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+      })
+    : children;
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11px] font-bold text-[#334155]">{label}</span>
-      {children}
-      {hint && !error && <span className="text-[10.5px] text-[#64748B]">{hint}</span>}
-      {error && <span className="text-[10.5px] font-semibold text-rose-600">{error}</span>}
+      <span id={`${id}-label`} className="text-[11px] font-bold text-[#334155]">{label}</span>
+      {control}
+      {hint && !error && <span id={`${id}-hint`} className="text-[10.5px] text-[#64748B]">{hint}</span>}
+      {error && <FieldError id={`${id}-err`}>{error}</FieldError>}
+      {after}
     </label>
   );
 }
@@ -148,7 +168,7 @@ export function ChipGroup<T extends string>({
           </button>
         ))}
       </div>
-      {error && <span className="text-[10.5px] font-semibold text-rose-600">{error}</span>}
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }
@@ -164,17 +184,27 @@ export function StepBar({ total, current }: { total: number; current: number }) 
 }
 
 /** Key/value rows for review screens, with an optional edit button per row. */
-export function ReviewRows({ rows, onEdit, editLabel }: { rows: [string, string, number?][]; onEdit?: (step: number) => void; editLabel: string }) {
+export function ReviewRows({
+  rows, onEdit, editLabel,
+}: { rows: [string, string, number?, string?][]; onEdit?: (step: number) => void; editLabel: string }) {
   return (
-    <dl className="mt-2 grid grid-cols-[100px_1fr_auto] items-start gap-x-2 gap-y-1.5 text-[12px]">
-      {rows.map(([k, v, step]) => (
+    <dl className="mt-2 grid grid-cols-[96px_1fr_auto] items-start gap-x-2 gap-y-1.5 text-[12px]">
+      {rows.map(([k, v, step, note]) => (
         <div key={k} className="contents">
           <dt className="text-[#64748B]">{k}</dt>
-          <dd className="min-w-0 break-words font-semibold text-[#08162D]">{v}</dd>
+          <dd dir="auto" className="min-w-0 break-words font-semibold text-[#08162D] [overflow-wrap:anywhere]">
+            {v}
+            {note && <small className="mt-0.5 block text-[10.5px] font-semibold text-[#7A5200]">{note}</small>}
+          </dd>
           <span>
             {onEdit && step !== undefined && (
-              <button type="button" onClick={() => onEdit(step)} className="text-[10.5px] font-bold text-[#145BFF] hover:underline cursor-pointer">
-                {editLabel}
+              <button
+                type="button"
+                onClick={() => onEdit(step)}
+                aria-label={`${editLabel}: ${k}`}
+                className="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-[#145BFF] hover:underline cursor-pointer"
+              >
+                <Pencil size={10} aria-hidden="true" />{editLabel}
               </button>
             )}
           </span>
@@ -207,8 +237,4 @@ export function IndiaFlag() {
   );
 }
 
-export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-export const isPhone = (v: string) => {
-  const digits = v.replace(/\D/g, '');
-  return digits.length >= 7 && digits.length <= 15;
-};
+export const isEmail = isValidEmail;

@@ -3,14 +3,15 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  ArrowRight, CalendarCheck, ChevronDown, ChevronRight, Grid2x2, Headset, Home, Languages, Layers, LayoutGrid, LifeBuoy,
-  Maximize2, Minimize2, Minus, MessageSquare, RotateCcw, ScanLine, Search, Send, ShieldCheck, Sparkles, Store, Calculator, X,
+  ArrowRight, CalendarCheck, CheckCircle2, ChevronDown, ChevronRight, Grid2x2, Headset, Home, Languages, Layers, LayoutGrid, LifeBuoy,
+  Maximize2, Mic, Minimize2, Minus, MessageSquare, MessagesSquare, RotateCcw, ScanLine, Search, Send, ShieldCheck, Sparkles, Store, Calculator, X,
 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { CHAT_LANGUAGES, type ChatLanguageCode } from '@/lib/chat/shared';
 import type { ConsultantCopy } from './copy';
 import { MENU_GROUPS, TILES, type PanelAction } from './data';
 import { GRADIENT, HEADER_GRADIENT, IndiaFlag, UsFlag, cx } from './ui';
+import { VOICE_LANGUAGES, VoiceBar, VoiceErrorNote, useVoiceInput, type VoiceLanguage } from './voice';
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40';
 
@@ -85,7 +86,7 @@ export function BrandFooter({ copy }: { copy: ConsultantCopy }) {
 /* --------------------------------------------------------------- Composer */
 
 export function Composer({
-  copy, mode, value, onChange, onSubmit, disabled, inputRef, onAction, onStartOver, language, onLanguage,
+  copy, mode, value, onChange, onSubmit, disabled, inputRef, onAction, onStartOver, language, onLanguage, open, voiceLang, onVoiceLang,
 }: {
   copy: ConsultantCopy;
   mode: 'home' | 'chat';
@@ -98,11 +99,62 @@ export function Composer({
   onStartOver: () => void;
   language: ChatLanguageCode;
   onLanguage: (code: ChatLanguageCode | 'more') => void;
+  /** The panel is visible; listening stops as soon as it closes or minimizes. */
+  open: boolean;
+  voiceLang: VoiceLanguage;
+  onVoiceLang: (lang: VoiceLanguage) => void;
 }) {
+  const [transcribed, setTranscribed] = useState(false);
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+    if (!value) setTranscribed(false);
+  }, [value]);
+
+  // Spoken text goes into the message box for review; it is never sent automatically.
+  const voice = useVoiceInput((text) => {
+    const current = valueRef.current;
+    onChange((current ? `${current}${current.endsWith(' ') ? '' : ' '}${text}` : text).slice(0, 2000));
+    setTranscribed(true);
+    window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0);
+  });
+  const { cancel, listening } = voice;
+  useEffect(() => {
+    if (!open && listening) cancel();
+  }, [open, listening, cancel]);
+
+  const startVoice = (lang: VoiceLanguage = voiceLang) => {
+    voice.clearError();
+    setTranscribed(false);
+    voice.start(lang);
+  };
+  const languageLabel = VOICE_LANGUAGES.find((l) => l.code === voiceLang)?.label ?? voiceLang;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!disabled && value.trim()) onSubmit();
+    if (voice.listening) return;
+    if (!disabled && value.trim()) {
+      setTranscribed(false);
+      onSubmit();
+    }
   };
+
+  if (voice.listening) {
+    return (
+      <div className="flex shrink-0 flex-col gap-1.5 border-t border-[#DCE7F5] bg-white px-3 py-2">
+        <VoiceBar
+          copy={copy}
+          seconds={voice.seconds}
+          finalText={voice.finalText}
+          interim={voice.interim}
+          language={voiceLang}
+          onLanguage={(l) => { onVoiceLang(l); voice.start(l); }}
+          onCancel={voice.cancel}
+          onStop={voice.stop}
+        />
+      </div>
+    );
+  }
   const pinChip = cx('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-[#DCE7F5] bg-white px-2 text-[11.5px] min-[420px]:px-2.5 font-semibold text-[#334155] hover:border-[#9DBBFF] cursor-pointer', FOCUS);
   const quickLanguages: ChatLanguageCode[] = ['en', 'hi', 'gu', 'es', 'ar'];
 
@@ -130,19 +182,54 @@ export function Composer({
           </button>
         </div>
       )}
+      {voice.error && (
+        <VoiceErrorNote
+          error={voice.error}
+          copy={copy}
+          current={voiceLang}
+          languageLabel={languageLabel}
+          onRetry={() => startVoice()}
+          onDismiss={voice.clearError}
+          onSwitch={(l) => { onVoiceLang(l); startVoice(l); }}
+        />
+      )}
+      {transcribed && (
+        <div className="flex items-center gap-1.5 text-[10.8px] font-bold text-[#2F7A0A]" role="status">
+          <CheckCircle2 size={12} aria-hidden="true" />{copy.voice.ready}
+          <button type="button" onClick={() => startVoice()} className={cx('ml-auto inline-flex shrink-0 items-center gap-1 text-[#145BFF] hover:underline cursor-pointer', FOCUS)}>
+            <RotateCcw size={11} aria-hidden="true" />{copy.voice.again}
+          </button>
+        </div>
+      )}
       <form onSubmit={submit} className="flex items-center gap-2">
         <label className="sr-only" htmlFor="hc-ai-input">{copy.inputLabel}</label>
-        <input
-          id="hc-ai-input"
-          ref={inputRef}
-          dir="auto"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          maxLength={2000}
-          autoComplete="off"
-          placeholder={mode === 'home' ? copy.placeholderHome : copy.placeholder}
-          className="h-[42px] min-w-0 flex-1 rounded-[14px] border border-[#DCE7F5] bg-[#F8FAFC] px-3.5 text-[16px] text-[#08162D] placeholder:text-[#94A3B8] focus:border-[#145BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#145BFF]/15 sm:text-[13px]"
-        />
+        <div className="relative min-w-0 flex-1">
+          <input
+            id="hc-ai-input"
+            ref={inputRef}
+            dir="auto"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            maxLength={2000}
+            autoComplete="off"
+            placeholder={mode === 'home' ? copy.placeholderHome : voice.supported ? copy.placeholderVoice : copy.placeholder}
+            className={cx(
+              'h-[42px] w-full rounded-[14px] border border-[#DCE7F5] bg-[#F8FAFC] pl-3.5 text-[16px] text-[#08162D] placeholder:text-[#94A3B8] focus:border-[#145BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#145BFF]/15 sm:text-[13px]',
+              voice.supported ? 'pr-11' : 'pr-3.5',
+            )}
+          />
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={() => startVoice()}
+              aria-label={copy.voice.start}
+              title={copy.voice.start}
+              className={cx('absolute right-[5px] top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[10px] bg-[#EEF4FF] text-[#145BFF] shadow-[inset_0_0_0_1px_#C9DAFF] hover:bg-[#DCE7FF] cursor-pointer', FOCUS)}
+            >
+              <Mic size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <button
           type="submit"
           disabled={disabled || !value.trim()}
@@ -364,9 +451,9 @@ export function Sidebar({
 }) {
   const s = copy.side;
   const sections: { title: string; items: [PanelAction, string, typeof Home][] }[] = [
-    { title: s.start, items: [['home', s.home, Home], ['consultation', s.consultation, MessageSquare]] },
+    { title: s.start, items: [['home', s.home, Home], ['chat', s.consultation, MessageSquare]] },
     { title: s.explore, items: [['catalog', s.catalog, LayoutGrid], ['services', s.services, Layers], ['industry', s.industry, Store]] },
-    { title: s.plan, items: [['assessment', s.assessment, ScanLine], ['quote', s.quote, Calculator]] },
+    { title: s.plan, items: [['consultation', s.freeConsultation, MessagesSquare], ['assessment', s.assessment, ScanLine], ['quote', s.quote, Calculator]] },
     { title: s.help, items: [['support', s.support, LifeBuoy], ['expert', s.expert, Headset]] },
   ];
   const languageLabel = CHAT_LANGUAGES.find((l) => l.code === language)?.label ?? 'English';
