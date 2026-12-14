@@ -43,7 +43,6 @@ interface Def {
 function build(category: PortfolioCategoryId, defs: Def[]): PortfolioEntry[] {
   return defs.map((d) => {
     const destination = d.dest ?? consult();
-    const hasPage = destination.kind !== 'consultation';
     return {
       id: d.id,
       name: d.name,
@@ -58,7 +57,7 @@ function build(category: PortfolioCategoryId, defs: Def[]): PortfolioEntry[] {
       demo: d.demo ?? (destination.kind === 'software-page' ? 'unconfirmed' : 'none'),
       family: d.family,
       related: d.related ?? [],
-      seo: hasPage ? { source: 'existing-page', path: destination.kind === 'consultation' ? '' : destination.href.split('#')[0] } : null,
+      seo: destination.kind !== 'consultation' ? { source: 'existing-page', path: destination.href.split('#')[0] } : null,
       mergedSlugs: d.merged,
     };
   });
