@@ -122,6 +122,83 @@
       "distribution": "Distribution",
       "manufacturing": "Manufacturing",
       "healthcare": "Healthcare"
+    },
+    "portfolio": {
+      "industries": "Industries",
+      "featured": "Featured",
+      "selected": "Selected solution",
+      "alsoExplore": "Also explore",
+      "discussRequirements": "Discuss Your Requirements",
+      "discussCustom": "Discuss a Custom Software Requirement",
+      "consultHint": "(opens a consultation request)",
+      "legendPage": "Solution page",
+      "legendConsult": "Discuss with our team",
+      "viewCategory": "{category} overview",
+      "solutionsCount": "{count} solutions",
+      "statusPending": "Status to be confirmed",
+      "consultText": "Designed and built around your workflows by HyperCode's software team.",
+      "pageText": "See how it fits your business.",
+      "customTitle": "Need {category} software?",
+      "customText": "Tell us how your business works. We design and build software around your processes.",
+      "badge": {
+        "flagship": "Flagship",
+        "family": "Product family",
+        "integration": "Integration"
+      },
+      "status": {
+        "flagship": "Flagship Product",
+        "available": "Available Product",
+        "demo-available": "Demo Available",
+        "under-development": "Under Development",
+        "custom-solution": "Custom Solution",
+        "integration": "Integration",
+        "coming-soon": "Coming Soon"
+      },
+      "categories": {
+        "retail": "Retail & E-Commerce",
+        "distribution": "Distribution & Wholesale",
+        "manufacturing": "Manufacturing & Industrial",
+        "healthcare": "Healthcare & Life Sciences",
+        "hospitality": "Hospitality, Food & Tourism",
+        "real-estate": "Real Estate & Construction",
+        "education": "Education & Training",
+        "logistics": "Logistics & Transportation",
+        "finance": "Banking, Finance & Insurance",
+        "agriculture": "Agriculture & Dairy",
+        "energy": "Energy, Fuel & Utilities",
+        "professional-services": "Professional Services & Other Industries",
+        "enterprise": "Enterprise Software"
+      },
+      "short": {
+        "retail": "Retail",
+        "distribution": "Distribution",
+        "manufacturing": "Manufacturing",
+        "healthcare": "Healthcare",
+        "hospitality": "Hospitality",
+        "real-estate": "Real Estate",
+        "education": "Education",
+        "logistics": "Logistics",
+        "finance": "Finance",
+        "agriculture": "Agriculture",
+        "energy": "Energy",
+        "professional-services": "Professional Services",
+        "enterprise": "Enterprise"
+      },
+      "descriptions": {
+        "retail": "Store, POS and online retail software, from single shops to multi-store chains.",
+        "distribution": "Order, stock and delivery software for distributors, wholesalers and dealers.",
+        "manufacturing": "Production, materials and quality software for discrete and process manufacturers.",
+        "healthcare": "Practice, patient and clinical operations software for healthcare providers.",
+        "hospitality": "Software for hotels, restaurants, kitchens, travel and event businesses.",
+        "real-estate": "Sales, property and project software for developers, builders and property managers.",
+        "education": "Administration, learning and examination software for schools, colleges and institutes.",
+        "logistics": "Fleet, transport and delivery software for logistics operators.",
+        "finance": "Lending, insurance, accounting and reporting software for financial businesses.",
+        "agriculture": "Farm, dairy, commodity and cold-chain software for agribusinesses.",
+        "energy": "Fuel station, EV charging, solar and utility operations software.",
+        "professional-services": "Software for agencies, practices, nonprofits, field teams and specialised industries.",
+        "enterprise": "Cross-industry business systems: ERP, CRM, HR, finance, analytics and automation."
+      }
     }
   },
   "Footer": {

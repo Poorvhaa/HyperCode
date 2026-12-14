@@ -262,7 +262,7 @@ export function Navigation() {
 
   const focusFirstSoftwareLink = () => {
     window.requestAnimationFrame(() => {
-      softwareMenuRef.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
+      softwareMenuRef.current?.querySelector<HTMLElement>('[data-software-menu-entry], a[href]')?.focus();
     });
   };
 

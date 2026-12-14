@@ -122,6 +122,83 @@
       "distribution": "Distribución",
       "manufacturing": "Manufactura",
       "healthcare": "Salud"
+    },
+    "portfolio": {
+      "industries": "Industrias",
+      "featured": "Destacado",
+      "selected": "Solución seleccionada",
+      "alsoExplore": "Explore también",
+      "discussRequirements": "Hable sobre sus requisitos",
+      "discussCustom": "Hable sobre un software a medida",
+      "consultHint": "(abre una solicitud de consulta)",
+      "legendPage": "Página de la solución",
+      "legendConsult": "Hable con nuestro equipo",
+      "viewCategory": "Resumen de {category}",
+      "solutionsCount": "{count} soluciones",
+      "statusPending": "Estado por confirmar",
+      "consultText": "Diseñado y desarrollado en torno a sus procesos por el equipo de software de HyperCode.",
+      "pageText": "Vea cómo se adapta a su empresa.",
+      "customTitle": "¿Necesita software de {category}?",
+      "customText": "Cuéntenos cómo funciona su empresa. Diseñamos y desarrollamos el software en torno a sus procesos.",
+      "badge": {
+        "flagship": "Insignia",
+        "family": "Familia de productos",
+        "integration": "Integración"
+      },
+      "status": {
+        "flagship": "Producto insignia",
+        "available": "Producto disponible",
+        "demo-available": "Demo disponible",
+        "under-development": "En desarrollo",
+        "custom-solution": "Solución a medida",
+        "integration": "Integración",
+        "coming-soon": "Próximamente"
+      },
+      "categories": {
+        "retail": "Retail y comercio electrónico",
+        "distribution": "Distribución y mayoreo",
+        "manufacturing": "Manufactura e industria",
+        "healthcare": "Salud y ciencias de la vida",
+        "hospitality": "Hotelería, alimentos y turismo",
+        "real-estate": "Bienes raíces y construcción",
+        "education": "Educación y capacitación",
+        "logistics": "Logística y transporte",
+        "finance": "Banca, finanzas y seguros",
+        "agriculture": "Agricultura y lácteos",
+        "energy": "Energía, combustibles y servicios",
+        "professional-services": "Servicios profesionales y otras industrias",
+        "enterprise": "Software empresarial"
+      },
+      "short": {
+        "retail": "retail",
+        "distribution": "distribución",
+        "manufacturing": "manufactura",
+        "healthcare": "salud",
+        "hospitality": "hotelería",
+        "real-estate": "bienes raíces",
+        "education": "educación",
+        "logistics": "logística",
+        "finance": "finanzas",
+        "agriculture": "agricultura",
+        "energy": "energía",
+        "professional-services": "servicios profesionales",
+        "enterprise": "software empresarial"
+      },
+      "descriptions": {
+        "retail": "Software de tienda, punto de venta y comercio en línea, desde un local hasta cadenas.",
+        "distribution": "Software de pedidos, inventario y entregas para distribuidores, mayoristas y concesionarios.",
+        "manufacturing": "Software de producción, materiales y calidad para manufactura discreta y de procesos.",
+        "healthcare": "Software de consultorio, pacientes y operaciones clínicas para prestadores de salud.",
+        "hospitality": "Software para hoteles, restaurantes, cocinas, viajes y eventos.",
+        "real-estate": "Software de ventas, propiedades y proyectos para desarrolladores, constructores y administradores.",
+        "education": "Software de administración, aprendizaje y exámenes para escuelas, universidades e institutos.",
+        "logistics": "Software de flotas, transporte y entregas para operadores logísticos.",
+        "finance": "Software de crédito, seguros, contabilidad y reportes para empresas financieras.",
+        "agriculture": "Software agrícola, lácteo, de materias primas y cadena de frío para agronegocios.",
+        "energy": "Software para estaciones de combustible, carga de vehículos eléctricos, solar y servicios públicos.",
+        "professional-services": "Software para agencias, despachos, organizaciones sin fines de lucro, equipos de campo e industrias especializadas.",
+        "enterprise": "Sistemas empresariales para cualquier industria: ERP, CRM, RR. HH., finanzas, analítica y automatización."
+      }
     }
   },
   "Footer": {

@@ -11,7 +11,7 @@ import { CookieProvider } from '@/components/CookieProvider'
 import { CookieBanner } from '@/components/CookieBanner'
 import { CookiePreferencesModal } from '@/components/CookiePreferencesModal'
 import { SITE_URL, localeUrl, localeAlternates, buildAlternates, absoluteUrl } from '@/lib/site-url'
-import { getSoftwareNav } from '@/lib/software/catalog'
+import { getPortfolioNav } from '@/lib/software/portfolio'
 import { SoftwareNavProvider } from '@/components/software/software-nav-context'
 
 import { Geist, Geist_Mono } from 'next/font/google';
@@ -213,7 +213,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
         />
         <NextIntlClientProvider messages={messages} locale={locale}>
           <CookieProvider>
-            <SoftwareNavProvider value={getSoftwareNav()}>{children}</SoftwareNavProvider>
+            <SoftwareNavProvider value={getPortfolioNav()}>{children}</SoftwareNavProvider>
             <AIConsultant />
             <CookieBanner />
             <CookiePreferencesModal />
