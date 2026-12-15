@@ -1,17 +1,20 @@
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
-import { PremiumHero } from '@/components/homepage/premium-hero';
-import { TrustSection } from '@/components/trust-section';
 import { setRequestLocale } from 'next-intl/server';
 import dynamic from 'next/dynamic';
+import { getHomeContent } from '@/components/homepage-v2/content';
+import { HeroV2 } from '@/components/homepage-v2/hero-v2';
+import { ProductsSection } from '@/components/homepage-v2/products-section';
+import {
+  StatsStrip,
+  ServicesSection,
+  TrustedSection,
+  RegistrationsSection,
+  WhyChooseSection,
+  OfficesSection,
+  FinalCtaV2,
+} from '@/components/homepage-v2/sections';
 
-const TransformationEngine = dynamic(() => import('@/components/homepage/transformation-engine/transformation-engine').then(m => m.TransformationEngine));
-const ServiceEcosystem = dynamic(() => import('@/components/homepage/service-ecosystem').then(m => m.ServiceEcosystem));
-const IndustryShowcase = dynamic(() => import('@/components/homepage/industry-showcase').then(m => m.IndustryShowcase));
-const DeliveryProcess = dynamic(() => import('@/components/homepage/delivery-process').then(m => m.DeliveryProcess));
-const InsightsSection = dynamic(() => import('@/components/insights-section').then(m => m.InsightsSection));
-const LeadGenerationSection = dynamic(() => import('@/components/homepage/lead-generation-section').then(m => m.LeadGenerationSection));
-const FinalCTA = dynamic(() => import('@/components/homepage/final-cta').then(m => m.FinalCTA));
 const ThemeObserver = dynamic(() => import('@/components/homepage/theme-observer').then(m => m.ThemeObserver));
 
 interface Props {
@@ -21,41 +24,42 @@ interface Props {
 export default async function Page({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const c = getHomeContent(locale);
 
   return (
     <main className="relative w-full max-w-full min-w-0 overflow-x-hidden bg-[var(--landing-light)]">
       {/* Client theme observer to monitor scrolling states */}
       <ThemeObserver />
-      
-      <Navigation />
-      
-      {/* 1. Premium animated hero */}
-      <PremiumHero />
-      
-      {/* 2. Trust and credibility */}
-      <TrustSection />
-      
-      {/* 3. HyperCode Transformation Engine */}
-      <TransformationEngine />
-      
-      {/* 4. Interactive service ecosystem */}
-      <ServiceEcosystem />
-      
-      {/* 5. Industry solutions */}
-      <IndustryShowcase />
-      
-      {/* 6. Delivery process */}
-      <DeliveryProcess />
-      
-      {/* 8. Insights / thought leadership */}
-      <InsightsSection />
-      
-      {/* 9. Compact Lead Generation Form */}
-      <LeadGenerationSection />
 
-      {/* 10. Final CTA */}
-      <FinalCTA />
-      
+      <Navigation />
+
+      {/* 1. Cinematic hero: 3D laptop + phone, AI tools panel */}
+      <HeroV2 c={c} />
+
+      {/* 2. Credibility strip (no unverified figures) */}
+      <StatsStrip c={c} />
+
+      {/* 3. Services */}
+      <ServicesSection c={c} />
+
+      {/* 4. Flagship software carousel */}
+      <ProductsSection c={c} />
+
+      {/* 5. Clients & partners: renders only verified entries */}
+      <TrustedSection c={c} locale={locale} />
+
+      {/* 6. Company registrations: renders only verified entries */}
+      <RegistrationsSection c={c} locale={locale} />
+
+      {/* 7. Why choose HyperCode */}
+      <WhyChooseSection c={c} />
+
+      {/* 8. Global offices */}
+      <OfficesSection c={c} locale={locale} />
+
+      {/* 9. Final CTA */}
+      <FinalCtaV2 c={c} />
+
       <Footer />
     </main>
   );
