@@ -62,10 +62,14 @@ const languages = [
   { code: 'es', name: 'Español' }
 ];
 
-const NAV_HEIGHT_MOBILE_PX = 80;
-const NAV_HEIGHT_TABLET_PX = 84;
-const NAV_HEIGHT_DESKTOP_PX = 88;
-const NAV_HEIGHT = 'h-[80px] sm:h-[84px] lg:h-[88px]';
+const NAV_HEIGHT = 'h-[64px] sm:h-[72px] lg:h-[76px]';
+
+/** Curved white tab under the logo area: a straight edge, then a soft curve back up into the bar. */
+const LOGO_TAB_STYLE = {
+  background:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H72C50 0 42 12 18 12H0Z' fill='%23fff'/%3E%3C/svg%3E\") right top / 72px 100% no-repeat, linear-gradient(#fff, #fff) left top / calc(100% - 71px) 100% no-repeat",
+  filter: 'drop-shadow(0 1px 0 rgba(15,23,42,0.07)) drop-shadow(0 6px 6px rgba(15,23,42,0.07))',
+} as const;
 
 const MAIN_NAV_LINKS = [
   { href: '/about', labelKey: 'about' },
@@ -97,7 +101,6 @@ export function Navigation() {
   const tSolutions = useTranslations('SolutionsPage');
 
   const [isOpen, setIsOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileLangOpen, setIsMobileLangOpen] = useState(false);
   const [isSolutionsOpen, setIsSolutionsOpen] = useState(false);
   const [isMobileSolutionsOpen, setIsMobileSolutionsOpen] = useState(false);
@@ -120,10 +123,6 @@ export function Navigation() {
   const [navTheme, setNavTheme] = useState<'hero' | 'light' | 'transformation' | 'final-cta'>(pathname === '/' ? 'hero' : 'light');
   const [transformationProgress, setTransformationProgress] = useState(0);
 
-  // While the mobile drawer is open the bar sits above it in its light style, so the logo and close button stay visible.
-  const isDarkTheme = navTheme === 'hero' && !isOpen;
-  const isHeroOverlay = isDarkTheme && !isScrolled;
-
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/' || pathname === '';
     if (href === '/solutions') return pathname === '/solutions' || pathname.startsWith('/solutions/');
@@ -133,28 +132,9 @@ export function Navigation() {
 
   const getLinkClass = (href: string) => {
     const base =
-      'relative flex h-full items-center whitespace-nowrap bg-transparent border-none outline-none cursor-pointer py-2 text-[0.8125rem] lg:text-[0.875rem] font-medium tracking-[-0.015em] transition-colors duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2';
-    if (isDarkTheme) {
-      return `${base} ${isActive(href) ? 'text-white' : 'text-[#9AADCC] hover:text-white'}`;
-    }
-    return `${base} ${isActive(href) ? 'text-royal-blue' : 'text-slate-600 hover:text-royal-blue'}`;
+      'relative flex h-full items-center whitespace-nowrap bg-transparent border-none outline-none cursor-pointer py-2 text-[13px] xl:text-[14px] min-[87.5rem]:text-[14.5px] tracking-[-0.01em] text-[#0B1D45] transition-colors duration-[250ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2';
+    return `${base} ${isActive(href) ? 'font-semibold' : 'font-medium hover:text-royal-blue'}`;
   };
-
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setIsScrolled(window.scrollY > 16);
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
@@ -277,42 +257,26 @@ export function Navigation() {
     setIsMobileLangOpen(false);
   };
 
-  const getNavClasses = () => {
-    // Solid (no backdrop blur) while the mobile drawer is open: full-screen blur layers made opening the drawer slow to paint.
-    if (isOpen) {
-      return `${NAV_HEIGHT} bg-white text-slate-700 border-b border-slate-200/60`;
-    }
-    if (isHeroOverlay) {
-      return `${NAV_HEIGHT} bg-transparent text-white border-b border-transparent`;
-    }
-    if (isDarkTheme) {
-      return `${NAV_HEIGHT} bg-[#030A14]/78 backdrop-blur-[10px] text-white border-b border-white/[0.06]`;
-    }
-    return `${NAV_HEIGHT} bg-white/[0.96] backdrop-blur-[10px] text-slate-700 border-b border-slate-200/60`;
-  };
+  // Solid white on every page and scroll position (no backdrop blur: blur layers made the mobile drawer slow to paint).
+  const navClasses = `${NAV_HEIGHT} bg-white text-[#0B1D45] border-b border-slate-900/[0.07] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-18px_rgba(15,23,42,0.28)]`;
 
   const underlineClass = (href: string) =>
-    `absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-gradient-to-r from-royal-blue via-[#25B5FF] to-green transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 ${
-      isActive(href) ? '!scale-x-100' : ''
+    `absolute -bottom-[5px] left-0 h-[2px] w-full origin-left scale-x-0 rounded-full bg-green transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 ${
+      isActive(href) ? '!scale-x-100' : 'opacity-50'
     }`;
 
-  const langToggleClass = (code: string) => {
-    const active = locale === code;
-    if (isDarkTheme) {
-      return `min-h-[32px] min-w-[32px] rounded px-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue ${
-        active ? 'text-white' : 'text-[#8A9BB8] hover:text-white'
-      }`;
-    }
-    return `min-h-[32px] min-w-[32px] rounded px-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue ${
-      active ? 'text-royal-blue' : 'text-slate-500 hover:text-royal-blue'
+  const langToggleClass = (code: string) =>
+    `min-h-[28px] min-w-[32px] xl:min-w-[36px] rounded-full px-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] transition-[color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue ${
+      locale === code
+        ? 'bg-white text-[#0B1D45] shadow-[0_1px_2px_rgba(15,23,42,0.14),0_0_0_1px_rgba(15,23,42,0.04)]'
+        : 'text-slate-600 hover:text-royal-blue'
     }`;
-  };
 
   return (
     <>
       <motion.nav
         aria-label={t('navLabel')}
-        className={`fixed top-0 left-0 right-0 ${isOpen ? 'z-[60]' : 'z-50'} w-full transition-[background-color,border-color,backdrop-filter,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${getNavClasses()}`}
+        className={`fixed top-0 left-0 right-0 ${isOpen ? 'z-[60]' : 'z-50'} w-full transition-[background-color,border-color,backdrop-filter,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${navClasses}`}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
@@ -327,29 +291,35 @@ export function Navigation() {
         )}
 
         <div className="relative mx-auto h-full w-full max-w-[90rem] px-5 sm:px-8 lg:px-6 xl:px-12 2xl:px-16">
-          <div className="grid h-full grid-cols-[auto_1fr_auto] items-center gap-4 lg:gap-5 xl:gap-8">
-            {/* Logo — full-color asset on light tile (matches footer treatment) */}
+          {/* Curved white tab under the logo: from the viewport's left edge to just past the logo (container padding + logo width + curve). */}
+          <span
+            aria-hidden="true"
+            style={LOGO_TAB_STYLE}
+            className={`${isOpen ? 'hidden' : ''} pointer-events-none absolute top-full left-[calc((100%_-_100vw)_/_2)] h-[8px] w-[calc((100vw_-_100%)_/_2_+_227px)] sm:h-[10px] sm:w-[calc((100vw_-_100%)_/_2_+_275px)] lg:w-[calc((100vw_-_100%)_/_2_+_227px)] xl:h-[12px] xl:w-[calc((100vw_-_100%)_/_2_+_299px)] min-[87.5rem]:w-[calc((100vw_-_100%)_/_2_+_332px)] 2xl:w-[calc((100vw_-_100%)_/_2_+_348px)]`}
+          />
+          <div className="grid h-full grid-cols-[auto_1fr_auto] items-center gap-4 xl:gap-7 min-[87.5rem]:gap-8">
+            {/* Logo — official HyperCode artwork as a horizontal lockup (symbol, wordmark and tagline) */}
             <Link
               href="/"
               aria-label="HyperCode Home"
-              className="group relative flex shrink-0 items-center self-center rounded-[11px] outline-none transition-[transform,box-shadow] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2"
+              className="relative flex shrink-0 items-center self-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2"
             >
-              <span className="flex h-[54px] w-[96px] items-center justify-center rounded-[11px] border border-slate-200/55 bg-[#F8FAFC] p-0.5 shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition-[transform,box-shadow] duration-200 ease-out group-hover:-translate-y-px group-hover:shadow-[0_4px_12px_rgba(15,23,42,0.12)] sm:h-[60px] sm:w-[106px] sm:p-1 lg:h-[82px] lg:w-[132px] lg:p-1 xl:h-[84px] xl:w-[136px]">
+              <span className="flex h-[34px] w-[163px] items-center sm:h-[40px] sm:w-[191px] lg:h-[32px] lg:w-[153px] xl:h-[40px] xl:w-[191px] min-[87.5rem]:h-[46px] min-[87.5rem]:w-[220px]">
                 <Image
-                  src="/hypercodeit.logo-nav.png"
+                  src="/images/hypercode-logo-horizontal.png"
                   alt="HyperCode"
-                  width={417}
-                  height={368}
+                  width={766}
+                  height={160}
                   priority
                   quality={100}
-                  sizes="(max-width: 639px) 88px, (max-width: 1023px) 98px, 132px"
+                  sizes="(max-width: 639px) 163px, (max-width: 1023px) 191px, (max-width: 1279px) 153px, (max-width: 1399px) 191px, 220px"
                   className="h-full w-full object-contain"
                 />
               </span>
             </Link>
 
             {/* Center — desktop navigation */}
-            <div className="hidden min-w-0 items-center justify-center gap-2 lg:flex lg:gap-2.5 xl:gap-5 self-center">
+            <div className="hidden min-w-0 items-center justify-center gap-[10px] lg:flex xl:gap-[18px] min-[87.5rem]:gap-[26px] 2xl:gap-[30px] self-center">
               {/* Home */}
               <Link
                 href="/"
@@ -399,7 +369,7 @@ export function Navigation() {
                     {t('solutions')}
                     <ChevronDown
                       size={12}
-                      className={`opacity-70 transition-transform duration-150 ${isSolutionsOpen ? 'rotate-180' : ''}`}
+                      className={`opacity-60 transition-transform duration-150 ${isSolutionsOpen ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                     <span className={underlineClass('/solutions')} aria-hidden="true" />
@@ -454,7 +424,7 @@ export function Navigation() {
                     {t('software')}
                     <ChevronDown
                       size={12}
-                      className={`opacity-70 transition-transform duration-150 ${isSoftwareOpen ? 'rotate-180' : ''}`}
+                      className={`opacity-60 transition-transform duration-150 ${isSoftwareOpen ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                     <span className={underlineClass('/software')} aria-hidden="true" />
@@ -473,9 +443,9 @@ export function Navigation() {
             </div>
 
             {/* Right — desktop actions */}
-            <div className="hidden shrink-0 items-center gap-3 self-center lg:flex lg:gap-4">
+            <div className="hidden shrink-0 items-center gap-[10px] self-center lg:flex xl:gap-4">
               <div
-                className="flex items-center gap-0.5"
+                className="flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-100 p-[3px]"
                 role="group"
                 aria-label={t('selectLanguage')}
               >
@@ -495,14 +465,16 @@ export function Navigation() {
 
               <Link
                 href="/consultation"
-                className="nav-cta-solid group inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#145BFF] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#1a65ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2"
+                className="nav-cta-solid group inline-flex h-[38px] items-center gap-2 rounded-full bg-[linear-gradient(100deg,#0F45E6_0%,#145BFF_55%,#1F6FFF_100%)] pl-3.5 pr-[5px] text-[13px] font-semibold tracking-[-0.005em] text-white shadow-[0_8px_20px_-10px_rgba(20,91,255,0.8),inset_0_1px_0_rgba(255,255,255,0.2)] hover:bg-[linear-gradient(100deg,#1048F0_0%,#1A5CFF_55%,#2470FF_100%)] hover:shadow-[0_12px_26px_-10px_rgba(20,91,255,0.9),inset_0_1px_0_rgba(255,255,255,0.24)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2 xl:h-[42px] xl:gap-2.5 xl:pl-[18px] xl:pr-1.5 xl:text-[13.5px]"
               >
                 {t('schedule')}
-                <ArrowRight
-                  size={14}
-                  className="brand-button-icon-motion group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"
-                  aria-hidden="true"
-                />
+                <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-white/[0.18] xl:h-[30px] xl:w-[30px]" aria-hidden="true">
+                  <ArrowRight
+                    size={14}
+                    className="brand-button-icon-motion group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"
+                    aria-hidden="true"
+                  />
+                </span>
               </Link>
             </div>
 
@@ -512,11 +484,7 @@ export function Navigation() {
                 type="button"
                 onClick={() => setIsMobileLangOpen(true)}
                 aria-label={t('selectLanguage')}
-                className={`min-h-[44px] min-w-[44px] rounded-lg border px-3 text-[0.8125rem] font-semibold uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue ${
-                  isDarkTheme
-                    ? 'border-white/15 text-white hover:bg-white/5'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
+                className="min-h-[44px] min-w-[44px] rounded-full border border-slate-200 bg-slate-50 px-3 text-[0.8125rem] font-semibold uppercase tracking-wide text-[#0B1D45] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue"
               >
                 {locale.toUpperCase()}
               </button>
@@ -527,9 +495,7 @@ export function Navigation() {
                 aria-expanded={isOpen}
                 aria-controls="mobile-navigation"
                 aria-label={isOpen ? t('closeMenu') : t('openMenu')}
-                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue ${
-                  isDarkTheme ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
-                }`}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#0B1D45] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue"
               >
                 {isOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
               </button>
@@ -555,7 +521,7 @@ export function Navigation() {
                   transition={{ duration: 0.14 }}
                   className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_4px_24px_-8px_rgba(8,22,45,0.14)]"
                 >
-                  <div className="flex max-h-[calc(100vh-80px-20px)] sm:max-h-[calc(100vh-84px-20px)] lg:max-h-[calc(100vh-88px-20px)]">
+                  <div className="flex max-h-[calc(100vh-64px-20px)] sm:max-h-[calc(100vh-72px-20px)] lg:max-h-[calc(100vh-76px-20px)]">
                     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto custom-menu-scrollbar">
                       <div className="grid grid-cols-3 items-start gap-x-6 px-5 py-3.5">
                         {solutionMenuColumns.map((column, columnIndex) => (
@@ -716,8 +682,8 @@ export function Navigation() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: '100%' }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl lg:hidden"
-              style={{ top: 0, paddingTop: `${NAV_HEIGHT_MOBILE_PX}px` }}
+              className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white pt-[64px] shadow-2xl sm:pt-[72px] lg:hidden"
+              style={{ top: 0 }}
             >
               <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-2">
                 {/* Home */}
