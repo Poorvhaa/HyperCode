@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { trackGAEvent } from '@/lib/analytics';
 import { motion } from 'framer-motion';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { EnquirySuccessText, enquiryOutcome, type EnquiryOutcome } from '@/components/enquiry-success-text';
 import {
   createNameSchema,
   createEmailSchema,
@@ -27,6 +28,8 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [outcome, setOutcome] = useState<EnquiryOutcome | null>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   const consultationFieldOrder = [
     'name',
@@ -46,6 +49,7 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
   });
 
   const t = useTranslations('Consultation.form');
+  const te = useTranslations('Enquiry');
   const tContact = useTranslations('Contact.form');
   const tNav = useTranslations('Navigation');
   const tAi = useTranslations('AIConsultant');
@@ -161,28 +165,16 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
       locale
     });
 
-    console.log({
-      step: 'consultation_form_submission_start',
-      payload: sanitized
-    });
-
     try {
       const res = await fetch('/api/consultation', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(sanitized)
+        body: JSON.stringify({ ...sanitized, website_url: honeypotRef.current?.value ?? '' })
       });
 
       const result = await res.json().catch(() => null);
-
-      console.log({
-        step: 'consultation_api_response',
-        status: res.status,
-        ok: res.ok,
-        result
-      });
 
       if (!res.ok || !result?.success || !result?.saved) {
         if (result?.code === 'VALIDATION_ERROR' && result?.fieldErrors) {
@@ -209,22 +201,12 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
         label: sanitized.service
       });
 
+      setOutcome(enquiryOutcome(result, sanitized.name, sanitized.email));
       setSubmitted(true);
       reset();
-
-      setTimeout(() => {
-        setSubmitted(false);
-      }, 5000);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : locale === 'es'
-            ? 'No se pudo enviar su solicitud de consulta. Inténtelo de nuevo.'
-            : 'Unable to submit your consultation request. Please try again.';
-
-      console.warn('[Consultation Form] Submission failed:', message);
-      setError(message);
+      console.warn('[Consultation Form] Submission failed:', err instanceof Error ? err.message : 'unknown error');
+      setError(te('errorSubmit'));
     } finally {
       setSubmitting(false);
     }
@@ -248,7 +230,7 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
 
   const remainingChars = Math.max(0, 2000 - messageValue.trim().length);
 
-  if (submitted) {
+  if (submitted && outcome) {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
@@ -257,8 +239,15 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
       >
         <CheckCircle size={32} className="text-green-600 flex-shrink-0" />
         <div>
-          <h3 className="text-h3 text-green-900">{t('successTitle')}</h3>
-          <p className="text-body text-green-800 mt-2">{t('successDesc')}</p>
+          <h3 className="text-h3 text-green-900">{te('successTitle', { name: outcome.name })}</h3>
+          <EnquirySuccessText outcome={outcome} className="text-body text-green-800 mt-2" />
+          <button
+            type="button"
+            onClick={() => { setSubmitted(false); setOutcome(null); }}
+            className="mt-4 text-sm font-bold text-royal-blue hover:text-blue-700 transition-colors cursor-pointer"
+          >
+            {te('submitAnother')}
+          </button>
         </div>
       </motion.div>
     );
@@ -270,6 +259,10 @@ function ConsultationFormContent({ defaultIndustryKey }: { defaultIndustryKey?: 
       onSubmit={handleSubmit(onSubmit, (errs) => focusAndScrollToError(errs))}
       className="space-y-8 text-left bg-white/70 backdrop-blur-lg p-8 sm:p-12 rounded-3xl border border-slate-100 shadow-xl"
     >
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="consultation-website-url">Website</label>
+        <input id="consultation-website-url" ref={honeypotRef} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       {error && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex gap-3 text-sm" role="alert">
           <AlertCircle size={20} className="flex-shrink-0" />

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { Resend } from 'resend';
+import { getClientIp, isRateLimited } from '@/lib/security';
 import {
   NAME_REGEX,
   EMAIL_REGEX,
@@ -10,18 +10,20 @@ import {
   getPhoneDigitCount,
   sanitizePayload
 } from '@/lib/validation';
+import {
+  enquiryReference,
+  findRecentEnquiry,
+  publicDeliveryFields,
+  sendEnquiryEmails,
+  type EnquiryEmailData,
+} from '@/lib/email/enquiry';
 
-// Initialize Resend
-const resendApiKey = process.env.RESEND_API_KEY || '';
-const resend = resendApiKey ? new Resend(resendApiKey) : null;
-const contactRecipient = process.env.HYPERCODE_CONTACT_EMAIL || 'hr@hypercodeit.com';
-const resendFromEmail =
-  process.env.RESEND_FROM_EMAIL ||
-  'HyperCode <HR@hypercodeit.com>';
+/** A double submit or retry with the same email, service and description within this window returns the first reference. */
+const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
 const consultationSchema = z.object({
   name: z.string().trim().min(2).max(80).regex(NAME_REGEX),
-  email: z.string().trim().regex(EMAIL_REGEX),
+  email: z.string().trim().max(254).regex(EMAIL_REGEX),
   company: z.string().trim().min(2).regex(COMPANY_REGEX),
   phone: z.string().trim().regex(PHONE_REGEX).refine(val => {
     const digits = getPhoneDigitCount(val);
@@ -34,304 +36,138 @@ const consultationSchema = z.object({
   preferredServices: z.array(z.string()).optional().default([]),
   industry: z.string().optional().default(''),
   preferredMeetingType: z.string().optional().default(''),
+  preferredDate: z.string().optional().default(''),
+  budget: z.string().optional().default(''),
+  website_url: z.string().optional().default(''),
 });
+
+type ConsultationInput = z.infer<typeof consultationSchema>;
+
+function toEmailData(v: ConsultationInput, reference: string, submittedAt: Date): EnquiryEmailData {
+  const others = v.preferredServices.filter((s) => s && s !== v.service);
+  return {
+    reference,
+    kind: 'consultation',
+    channel: 'Free Consultation form',
+    locale: v.locale === 'es' ? 'es' : 'en',
+    name: v.name,
+    company: v.company,
+    email: v.email,
+    phone: v.phone,
+    enquiryType: 'Consultation request',
+    service: v.service,
+    industry: v.industry,
+    requirements: v.message,
+    preferredDate: v.preferredDate || undefined,
+    budget: v.budget || undefined,
+    leadStatus: 'New',
+    details: [
+      ['Other services of interest', others.join(', ')],
+      ['Timeline', v.timeline],
+      ['Preferred meeting type', v.preferredMeetingType],
+    ],
+    submittedAt,
+  };
+}
+
+const failure = (status: number, code: string) =>
+  NextResponse.json({ success: false, saved: false, code }, { status });
 
 export async function POST(req: Request) {
   try {
+    const contentLength = req.headers.get('content-length');
+    if (contentLength && parseInt(contentLength, 10) > 50000) return failure(413, 'PAYLOAD_TOO_LARGE');
+
+    if (isRateLimited(`consultation:${getClientIp(req)}`, 5, 60000).limited) {
+      console.warn('[Consultation API] Rate limit exceeded');
+      return failure(429, 'RATE_LIMITED');
+    }
+
     const body = await req.json();
+
+    // Honeypot: bots get a normal-looking reply and nothing is stored or emailed.
+    if (body?.website_url) {
+      console.warn('[Consultation API] Bot submission blocked by honeypot');
+      return NextResponse.json({ success: true, saved: true });
+    }
+
     const sanitizedBody = sanitizePayload(body);
     const validated = consultationSchema.parse(sanitizedBody);
 
-    // Save the consultation directly through the server-only Supabase client
-const supabase = getSupabaseServer();
+    // getSupabaseServer throws when the server configuration is missing; that is answered below as a 500.
+    const supabase = getSupabaseServer();
 
-if (!supabase) {
-  console.error(
-    '[Consultation API] Supabase server configuration is missing.'
-  );
-
-  return NextResponse.json(
-    {
-      success: false,
-      saved: false,
-      error: 'The consultation service is temporarily unavailable.',
-      code: 'SUPABASE_CONFIGURATION_MISSING'
-    },
-    { status: 503 }
-  );
-}
-
-const { data: savedData, error: saveError } = await supabase
-  .from('consultation_requests')
-  .insert({
-    full_name: validated.name,
-    company: validated.company,
-    email: validated.email,
-    phone: validated.phone,
-    service_interest: validated.service,
-    timeline: validated.timeline,
-    status: 'New',
-    project_description: validated.message,
-  })
-  .select()
-  .single();
-
-if (saveError || !savedData) {
-  console.error('[Consultation API] Consultation insert failed:', {
-    code: saveError?.code || 'NO_CODE',
-    message: saveError?.message || 'No data returned',
-    details: saveError?.details || null,
-    hint: saveError?.hint || null
-  });
-
-  return NextResponse.json(
-    {
-      success: false,
-      saved: false,
-      error:
-        saveError?.message ||
-        'Supabase did not return the saved consultation.',
-      code: saveError?.code || 'CONSULTATION_INSERT_FAILED',
-      details: saveError?.details || null,
-      hint: saveError?.hint || null
-    },
-    { status: 500 }
-  );
-}
-
-    // Send Emails via Resend
-    let adminEmailSent = false;
-    let userEmailSent = false;
-
-    if (resend) {
-      try {
-        // A. Admin Alert Email
-        const adminEmailHtml = `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <div style="background-color: #145BFF; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 24px;">
-                  <h2 style="margin: 0; font-size: 18px;">New Consultation Request</h2>
-                </div>
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; width: 180px; color: #475569;">Company Name:</td>
-                    <td style="padding: 8px 0;">${validated.company}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Industry:</td>
-                    <td style="padding: 8px 0;">${validated.industry || 'Not specified'}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Contact Name:</td>
-                    <td style="padding: 8px 0;">${validated.name}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Email Address:</td>
-                    <td style="padding: 8px 0;"><a href="mailto:${validated.email}">${validated.email}</a></td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Phone Number:</td>
-                    <td style="padding: 8px 0;">${validated.phone}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Primary Service Interest:</td>
-                    <td style="padding: 8px 0; font-weight: bold; color: #145BFF;">${validated.service}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Preferred Services:</td>
-                    <td style="padding: 8px 0;">${validated.preferredServices.join(', ') || 'None selected'}</td>
-                  </tr>
-
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Deployment Timeline:</td>
-                    <td style="padding: 8px 0;">${validated.timeline}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Meeting Type:</td>
-                    <td style="padding: 8px 0;">${validated.preferredMeetingType || 'Video Call'}</td>
-                  </tr>
-
-
-                </table>
-                <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 15px; margin-top: 10px; white-space: pre-wrap;">
-                  <strong>Project Overview:</strong><br/>
-                  ${validated.message}
-                </div>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        `;
-
-        try {
-          const { data: adminEmailData, error: adminEmailError } = await resend.emails.send({
-            from: resendFromEmail,
-            to: contactRecipient,
-            replyTo: validated.email,
-            subject: `[Consultation Intake] New Request from ${validated.company}`,
-            html: adminEmailHtml,
-          });
-
-          if (adminEmailError) {
-            console.error('[Consultation API] Admin email failed:', {
-              name: adminEmailError.name,
-              message: adminEmailError.message
-            });
-          } else {
-            console.log('[Consultation API] Admin email sent:', {
-              emailId: adminEmailData?.id
-            });
-            adminEmailSent = true;
-          }
-        } catch (err) {
-          console.error('[Consultation API] Admin email exception:', err);
-        }
-
-        // B. Client Confirmation Email
-        const isSpanish = validated.locale === 'es';
-        const clientSubject = isSpanish 
-          ? 'Confirmación de solicitud de videoconsulta - HyperCode' 
-          : 'Video Consultation Request Received - HyperCode';
-
-        const clientEmailHtml = isSpanish ? `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <p>Hola <strong>${validated.name}</strong>,</p>
-                <p>Hemos recibido su solicitud de videoconsulta tecnológica para su empresa, <strong>${validated.company}</strong>.</p>
-                <p>Nuestros directores de soluciones están revisando sus objetivos de negocio en torno al enfoque de <strong>"${validated.service}"</strong> y coordinando una agenda técnica adecuada.</p>
-                <p>Una invitación de Zoom o Google Meet con fechas propuestas le será enviada a este correo en un plazo de 24 horas hábiles.</p>
-                <div style="margin: 25px 0; padding: 15px; background-color: #f8fafc; border-left: 4px solid #145BFF; font-size: 13px; color: #475569;">
-                  <strong>Resumen de desafíos técnicos:</strong><br/>
-                  <em>"${validated.message}"</em>
-                </div>
-                <p>Atentamente,</p>
-                <p style="margin: 0; font-weight: bold; color: #145BFF;">Práctica de Transformación Digital</p>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        ` : `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <p>Hi <strong>${validated.name}</strong>,</p>
-                <p>We have successfully received your video consultation request for <strong>${validated.company}</strong>.</p>
-                <p>Our solutions director is reviewing your business goal of <strong>"${validated.service}"</strong> and aligning it with our practice engineers.</p>
-                <p>A calendar invite with Google Meet/Zoom options will be dispatched to your corporate email shortly.</p>
-                <div style="margin: 25px 0; padding: 15px; background-color: #f8fafc; border-left: 4px solid #145BFF; font-size: 13px; color: #475569;">
-                  <strong>Challenge summary:</strong><br/>
-                  <em>"${validated.message}"</em>
-                </div>
-                <p>Best regards,</p>
-                <p style="margin: 0; font-weight: bold; color: #145BFF;">Digital Transformation Practice</p>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        `;
-
-        try {
-          const { data: clientEmailData, error: clientEmailError } = await resend.emails.send({
-            from: resendFromEmail,
-            to: validated.email,
-            subject: clientSubject,
-            html: clientEmailHtml,
-          });
-
-          if (clientEmailError) {
-            console.error('[Consultation API] Client confirmation email failed:', {
-              name: clientEmailError.name,
-              message: clientEmailError.message
-            });
-          } else {
-            console.log('[Consultation API] Client confirmation email sent:', {
-              emailId: clientEmailData?.id
-            });
-            userEmailSent = true;
-          }
-        } catch (emailErr) {
-          console.error('[Consultation API] Client confirmation email exception:', emailErr);
-        }
-      } catch (emailErr) {
-        console.error('Resend consultation email error:', emailErr);
+    try {
+      const existing = await findRecentEnquiry(
+        supabase,
+        'consultation_requests',
+        { email: validated.email, service_interest: validated.service, project_description: validated.message },
+        DUPLICATE_WINDOW_MS
+      );
+      if (existing) {
+        return NextResponse.json({
+          success: true,
+          saved: true,
+          duplicate: true,
+          reference: enquiryReference('CONS', existing),
+          ...publicDeliveryFields(null),
+        });
       }
+    } catch (dupErr) {
+      console.error('[Consultation API] Duplicate check failed (continuing):', (dupErr as { code?: string })?.code ?? 'unknown');
     }
+
+    // Save the request before anything is acknowledged or emailed.
+    const { data: savedData, error: saveError } = await supabase
+      .from('consultation_requests')
+      .insert({
+        full_name: validated.name,
+        company: validated.company,
+        email: validated.email,
+        phone: validated.phone,
+        service_interest: validated.service,
+        timeline: validated.timeline,
+        status: 'New',
+        project_description: validated.message,
+      })
+      .select('id, created_at')
+      .single();
+
+    if (saveError || !savedData) {
+      // Details stay in the server log; the browser only gets a code.
+      console.error('[Consultation API] Consultation insert failed:', {
+        code: saveError?.code || 'NO_CODE',
+        message: saveError?.message || 'No data returned',
+        hint: saveError?.hint || null
+      });
+      return failure(500, 'CONSULTATION_INSERT_FAILED');
+    }
+
+    const reference = enquiryReference('CONS', savedData);
+    const delivery = await sendEnquiryEmails(toEmailData(validated, reference, new Date(savedData.created_at)));
 
     return NextResponse.json({
       success: true,
       saved: true,
-      adminEmailSent,
-      userEmailSent,
-      data: savedData,
-      warning:
-        adminEmailSent && userEmailSent
-          ? undefined
-          : 'Your inquiry was saved, but one or more emails could not be sent.'
+      reference,
+      ...publicDeliveryFields(delivery),
     });
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof z.ZodError) {
       const fieldErrors: Record<string, string> = {};
-      err.issues.forEach((e: any) => {
+      err.issues.forEach((e) => {
         const path = e.path.join('.');
         if (path) {
           fieldErrors[path] = e.message;
         }
       });
       return NextResponse.json(
-        {
-          success: false,
-          code: 'VALIDATION_ERROR',
-          fieldErrors,
-        },
+        { success: false, code: 'VALIDATION_ERROR', fieldErrors },
         { status: 400 }
       );
     }
 
-    console.error('[Consultation API Error]', {
-      message: err?.message,
-      stack: err?.stack,
-      error: err
-    });
-
-    return NextResponse.json(
-      {
-        success: false,
-        saved: false,
-        error: err?.message || 'Internal server error'
-      },
-      { status: 500 }
-    );
+    console.error('[Consultation API] Request failed:', err instanceof Error ? err.message : 'unknown error');
+    return failure(500, 'INTERNAL_ERROR');
   }
 }

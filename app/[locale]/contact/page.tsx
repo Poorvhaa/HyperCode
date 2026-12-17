@@ -7,6 +7,7 @@ import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { HeroBanner } from '@/components/hero-banner';
 import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { GENERAL_CONTACT } from '@/lib/offices';
 import { GlobalOffices } from './_components/global-offices';
 
 interface Props {
@@ -43,6 +44,8 @@ export default async function ContactPage({ params }: Props) {
     title: string;
     titleHighlight: string;
     subtitle: string;
+    emailTitle: string;
+    emailDesc: string;
     hours: string;
     hoursDesc: string;
     hoursSub: string;
@@ -64,6 +67,8 @@ export default async function ContactPage({ params }: Props) {
       title: "Connect with",
       titleHighlight: "HyperCode",
       subtitle: "Whether you have an upcoming project, a staffing request, or a strategic partnership proposal, we are ready to accelerate your goals.",
+      emailTitle: "Email Inquiries",
+      emailDesc: "For project inquiries, free demos, consultations, and partnership proposals.",
       hours: "USA Business Hours",
       hoursDesc: "Monday - Friday: 8:00 AM - 6:00 PM CST",
       hoursSub: "After-hours response on request",
@@ -85,6 +90,8 @@ export default async function ContactPage({ params }: Props) {
       title: "Conéctese con",
       titleHighlight: "HyperCode",
       subtitle: "Ya sea que tenga un próximo proyecto, una solicitud de personal o una propuesta de asociación estratégica, estamos listos para acelerar sus metas.",
+      emailTitle: "Consultas por Correo",
+      emailDesc: "Para consultas de proyectos, demostraciones gratuitas, asesorías y propuestas de asociación.",
       hours: "Horario Comercial (EE. UU.)",
       hoursDesc: "Lunes - Viernes: 8:00 AM - 6:00 PM CST",
       hoursSub: "Respuesta fuera de horario bajo solicitud",
@@ -144,6 +151,25 @@ export default async function ContactPage({ params }: Props) {
 
               {/* Our Global Offices — USA Headquarters & India Office */}
               <GlobalOffices locale={locale} />
+
+              {/* Email Card */}
+              <div className="premium-card bg-white border border-slate-200 rounded-[24px] p-7 shadow-sm space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-royal-blue shadow-sm">
+                    <Mail size={20} />
+                  </div>
+                  <h3 className="text-eyebrow text-slate-900">{activeTrans.emailTitle}</h3>
+                </div>
+                <div className="pl-13 space-y-1.5">
+                  <a
+                    href={GENERAL_CONTACT.emailHref}
+                    className="inline-block text-body font-bold text-royal-blue hover:underline break-all"
+                  >
+                    {GENERAL_CONTACT.email}
+                  </a>
+                  <p className="text-caption font-semibold text-slate-500">{activeTrans.emailDesc}</p>
+                </div>
+              </div>
 
               {/* Hours Card */}
               <div className="premium-card bg-white border border-slate-200 rounded-[24px] p-7 shadow-sm space-y-5">

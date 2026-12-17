@@ -8,6 +8,7 @@ import { Loader2, AlertCircle, CheckCircle, ArrowRight, ShieldCheck } from 'luci
 import { useTranslations, useLocale } from 'next-intl';
 import { trackGAEvent } from '@/lib/analytics';
 import { hasAnalyticsConsent } from '@/lib/cookieConsent';
+import { EnquirySuccessText, enquiryOutcome, type EnquiryOutcome } from '@/components/enquiry-success-text';
 import {
   NAME_REGEX,
   EMAIL_REGEX,
@@ -32,11 +33,13 @@ export function ServiceInquiryForm({
   locale
 }: ServiceInquiryFormProps) {
   const t = useTranslations('ServiceInquiry');
+  const te = useTranslations('Enquiry');
   const activeLocale = useLocale() || locale;
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [outcome, setOutcome] = useState<EnquiryOutcome | null>(null);
 
   // Service Route path automatically computed
   const serviceRoute = `/${activeLocale}/solutions/${serviceSlug}`;
@@ -153,11 +156,12 @@ export function ServiceInquiryForm({
         });
       }
 
+      setOutcome(enquiryOutcome(result, sanitized.name, sanitized.email));
       setSubmitted(true);
       reset();
     } catch (err: any) {
       console.error('[Service Inquiry] Submission error:', err?.message || err);
-      setServerError(t('error'));
+      setServerError(te('errorSubmit'));
     } finally {
       setSubmitting(false);
     }
@@ -209,17 +213,15 @@ export function ServiceInquiryForm({
 
         {/* Form Container */}
         <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-xl relative">
-          {submitted ? (
+          {submitted && outcome ? (
             <div className="py-12 px-4 text-center space-y-4 animate-fade-in" role="status">
               <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-inner">
                 <CheckCircle size={32} />
               </div>
               <h3 className="text-2xl font-bold text-slate-900">
-                {t('successTitle')}
+                {te('successTitle', { name: outcome.name })}
               </h3>
-              <p className="text-body text-slate-655 max-w-md mx-auto">
-                {t('successMessage')}
-              </p>
+              <EnquirySuccessText outcome={outcome} className="text-body text-slate-655 max-w-md mx-auto" />
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}

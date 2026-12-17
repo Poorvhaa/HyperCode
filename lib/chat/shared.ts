@@ -71,6 +71,8 @@ export interface ChatRequestResult {
   /** True when this request had already been saved (a retry or double submit); the original reference is returned. */
   duplicate?: boolean;
   redacted?: boolean;
+  /** True only when the email provider accepted the visitor's confirmation email. */
+  confirmationEmailSent?: boolean;
   error?: string;
   /** Why it failed: the visitor can fix "validation"; "busy" and "server" are worth retrying. */
   errorKind?: 'validation' | 'busy' | 'server';

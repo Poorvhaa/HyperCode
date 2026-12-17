@@ -66,5 +66,5 @@ label **"Available through custom development"**.
 
 * Form: `components/software/demo-request-form.tsx`, page `/software/request-demo`, plus an embedded form on every software page.
 * API: `app/api/demo-request/route.ts`, with validation (zod), honeypot, minimum fill time, rate limit (5/min/IP) and a duplicate guard (10 min).
-* **Delivery:** live on the Vercel production deployment, storing to Supabase `contact_inquiries` with `source = 'software_demo_request'` and sending a Resend email to hr@hypercodeit.com (the same backend as the contact form). Local development and Vercel preview deployments only validate and log a redacted summary. `DEMO_REQUEST_DELIVERY=live|dry-run` overrides this.
+* **Delivery:** live on the Vercel production deployment, storing to Supabase `contact_inquiries` with `source = 'software_demo_request'` and sending a Resend email to hello@hypercodeit.com (the same backend as the contact form). Local development and Vercel preview deployments only validate and log a redacted summary. `DEMO_REQUEST_DELIVERY=live|dry-run` overrides this.
 * If storing the lead fails, the visitor sees an error and can retry. If only the notification email fails, the lead is kept and the failure is logged.

@@ -323,6 +323,7 @@
         "itStaffingAugmentation": "Selección de Personal de TI y Aumento de Personal",
         "managedItServices": "Servicios de TI Gestionados",
         "digitalMarketing": "Marketing Digital",
+        "partnershipOpportunity": "Oportunidad de Asociación",
         "otherTechRequirement": "Otro Requisito Tecnológico"
       }
     },
@@ -1226,7 +1227,7 @@
       },
       "rights": {
         "title": "7. Sus Derechos y Opciones",
-        "content": "Dependiendo de su ubicación (como la UE bajo el RGPD o California bajo la CCPA), puede poseer derechos específicos con respecto a su información personal, incluido el derecho a acceder, corregir, eliminar o limitar el que usemos sus datos. Para ejercer cualquiera de estos derechos, póngase en contacto con nosotros en hr@hypercodeit.com."
+        "content": "Dependiendo de su ubicación (como la UE bajo el RGPD o California bajo la CCPA), puede poseer derechos específicos con respecto a su información personal, incluido el derecho a acceder, corregir, eliminar o limitar el que usemos sus datos. Para ejercer cualquiera de estos derechos, póngase en contacto con nosotros en hello@hypercodeit.com."
       },
       "changes": {
         "title": "8. Cambios en esta Política",
@@ -1234,7 +1235,7 @@
       },
       "contact": {
         "title": "9. Contáctenos",
-        "content": "Si tiene alguna pregunta o inquietud con respecto a esta Política de Privacidad, póngase en contacto con nosotros:\n\n• Por correo electrónico: hr@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite B, Schaumburg, IL 60173"
+        "content": "Si tiene alguna pregunta o inquietud con respecto a esta Política de Privacidad, póngase en contacto con nosotros:\n\n• Por correo electrónico: hello@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite B, Schaumburg, IL 60173"
       }
     }
   },
@@ -1280,7 +1281,7 @@
       },
       "contact": {
         "title": "9. Contáctenos",
-        "content": "Para resolver una queja con respecto al sitio o para recibir más información sobre el uso del mismo, por favor póngase en contacto con nosotros:\n\n• Por correo electrónico: hr@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite C, Schaumburg, IL 60173"
+        "content": "Para resolver una queja con respecto al sitio o para recibir más información sobre el uso del mismo, por favor póngase en contacto con nosotros:\n\n• Por correo electrónico: hello@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite C, Schaumburg, IL 60173"
       }
     }
   },
@@ -1494,7 +1495,7 @@
       },
       "contact": {
         "title": "7. Contacto",
-        "content": "Si tiene preguntas sobre nuestro uso de cookies u otras tecnologías de seguimiento, póngase en contacto con nosotros:\n\n• Por correo electrónico: hr@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite B, Schaumburg, IL 60173"
+        "content": "Si tiene preguntas sobre nuestro uso de cookies u otras tecnologías de seguimiento, póngase en contacto con nosotros:\n\n• Por correo electrónico: hello@hypercodeit.com\n\n• Por correo postal: 2095 Hammond Dr Suite B, Schaumburg, IL 60173"
       }
     }
   },
@@ -1982,7 +1983,7 @@
     "successText": "Un especialista de HyperCode se comunicará con usted pronto para coordinar su demostración.",
     "dryRunNote": "Modo de vista previa local: la solicitud se validó, pero no se guardó ni se envió por correo.",
     "backToSoftware": "Volver a las soluciones de software",
-    "errorGeneric": "Algo salió mal. Inténtelo de nuevo o escriba a hr@hypercodeit.com.",
+    "errorGeneric": "Algo salió mal. Inténtelo de nuevo o escriba a hello@hypercodeit.com.",
     "errorRateLimited": "Demasiadas solicitudes. Espere un minuto e inténtelo de nuevo.",
     "industries": {
       "pharmacy": "Farmacia / Droguería",
@@ -2016,5 +2017,14 @@
       "demoDate": "Elija una fecha a partir de hoy.",
       "privacy": "Confirme que leyó la Política de Privacidad."
     }
+  },
+  "Enquiry": {
+    "successTitle": "¡Gracias, {name}!",
+    "successReceived": "Hemos recibido su solicitud correctamente.",
+    "successNext": "Nuestro equipo revisará sus requisitos y se pondrá en contacto con usted en breve.",
+    "referenceLabel": "ID de referencia:",
+    "emailSent": "Hemos enviado un correo de confirmación a {email}.",
+    "errorSubmit": "No pudimos enviar su solicitud. Inténtelo de nuevo o escríbanos a hello@hypercodeit.com.",
+    "submitAnother": "Enviar otra solicitud"
   }
 }

@@ -252,11 +252,11 @@ export function Footer() {
                 <span>+1 (224) 351-9727</span>
               </a>
               <a
-                href="mailto:hr@hypercodeit.com"
+                href="mailto:hello@hypercodeit.com"
                 className="inline-flex min-h-[40px] items-center gap-2 break-all transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A] sm:min-h-0"
               >
                 <Mail className="h-4 w-4 shrink-0 text-[#5B9AFF]" aria-hidden="true" />
-                <span>hr@hypercodeit.com</span>
+                <span>hello@hypercodeit.com</span>
               </a>
             </div>
           </div>

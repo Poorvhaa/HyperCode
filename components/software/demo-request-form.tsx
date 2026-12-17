@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircle2, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
+import { EnquirySuccessText, enquiryOutcome, type EnquiryOutcome } from '@/components/enquiry-success-text';
 import type { DemoSoftwareGroup } from '@/lib/software/links';
 import {
   createDemoRequestSchema,
@@ -57,6 +58,8 @@ export function DemoRequestForm({
   className?: string;
 }) {
   const t = useTranslations('SoftwareDemoForm');
+  const te = useTranslations('Enquiry');
+  const [outcome, setOutcome] = useState<EnquiryOutcome | null>(null);
   const locale = useLocale();
   const softwareValues = useMemo(() => new Set(softwareGroups.flatMap((g) => g.options)), [softwareGroups]);
   const schema = useMemo(() => createDemoRequestSchema(softwareValues), [softwareValues]);
@@ -147,18 +150,19 @@ export function DemoRequestForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json().catch(() => ({}))) as { success?: boolean; mode?: string; code?: string };
+      const data = (await res.json().catch(() => ({}))) as { success?: boolean; mode?: string; code?: string; reference?: string | null; confirmationEmailSent?: boolean };
       if (!res.ok || !data.success) {
-        setServerError(data.code === 'RATE_LIMITED' ? t('errorRateLimited') : t('errorGeneric'));
+        setServerError(data.code === 'RATE_LIMITED' ? t('errorRateLimited') : te('errorSubmit'));
         setStatus('error');
         inFlight.current = false;
         return;
       }
       setDryRun(data.mode === 'dry-run');
+      setOutcome(enquiryOutcome(data, payload.fullName, payload.email));
       setStatus('success');
       window.requestAnimationFrame(() => statusRef.current?.focus());
     } catch {
-      setServerError(t('errorGeneric'));
+      setServerError(te('errorSubmit'));
       setStatus('error');
       inFlight.current = false;
     }
@@ -173,8 +177,12 @@ export function DemoRequestForm({
         className={cn('rounded-2xl border border-[#009640]/25 bg-[#ECF9F1] p-6 sm:p-8 focus:outline-none', className)}
       >
         <CheckCircle2 size={32} className="text-[#009640]" aria-hidden="true" />
-        <h3 className="mt-4 text-xl font-bold text-slate-900">{t('successTitle')}</h3>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-slate-700">{t('successText')}</p>
+        <h3 className="mt-4 text-xl font-bold text-slate-900">{outcome ? te('successTitle', { name: outcome.name }) : t('successTitle')}</h3>
+        {outcome ? (
+          <EnquirySuccessText outcome={outcome} className="mt-2 text-[0.9375rem] leading-relaxed text-slate-700" />
+        ) : (
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-slate-700">{t('successText')}</p>
+        )}
         {dryRun && (
           <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[0.8125rem] font-medium text-amber-900">
             {t('dryRunNote')}

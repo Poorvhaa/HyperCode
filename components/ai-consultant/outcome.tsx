@@ -12,7 +12,7 @@ const WHATSAPP_DISPLAY = '+91 90231 24162';
 
 /** Shown only after the server confirmed the save and issued a reference. */
 export function SuccessCard({
-  copy, title, meta, message, reference, duplicate, redacted, next, onHome, onAsk,
+  copy, title, meta, message, reference, duplicate, redacted, emailSent, next, onHome, onAsk,
 }: {
   copy: ConsultantCopy;
   title: string;
@@ -21,6 +21,8 @@ export function SuccessCard({
   reference: string;
   duplicate?: boolean;
   redacted?: boolean;
+  /** True only when the email provider accepted the visitor's confirmation email. */
+  emailSent?: boolean;
   next: string[];
   onHome: () => void;
   onAsk: () => void;
@@ -64,6 +66,7 @@ export function SuccessCard({
         </button>
       </div>
       {duplicate && <div className="mb-2.5"><Note>{copy.outcome.duplicate}</Note></div>}
+      {emailSent && !duplicate && <div className="mb-2.5"><Note>{copy.outcome.emailSent}</Note></div>}
       {next.length > 0 && (
         <ol className="mb-2.5 flex flex-col gap-1.5">
           {next.map((t, i) => (

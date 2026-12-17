@@ -176,7 +176,7 @@ export interface NewsletterSubscriber {
 let localSettings: CompanySettings = {
   id: 'default',
   company_name: 'HyperCode',
-  email: 'hr@hypercodeit.com',
+  email: 'hello@hypercodeit.com',
   phone: '+1 (224) 351-9727',
   address: '2095 Hammond Dr Suite C ,Schaumburg, IL 60173,United States',
   social_links: { linkedin: 'https://linkedin.com/company/hypercode', twitter: 'https://twitter.com/hypercode', github: 'https://github.com/hypercode' },

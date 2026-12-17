@@ -28,8 +28,8 @@ export interface OfficeLocation {
 }
 
 export const GENERAL_CONTACT = {
-  email: 'hr@hypercodeit.com',
-  emailHref: 'mailto:hr@hypercodeit.com',
+  email: 'hello@hypercodeit.com',
+  emailHref: 'mailto:hello@hypercodeit.com',
   website: 'https://hypercodeit.com',
 } as const;
 

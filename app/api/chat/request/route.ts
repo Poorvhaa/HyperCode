@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { Resend } from 'resend';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { isRateLimited, getClientIp, sanitizeInput, escapeHtml } from '@/lib/security';
+import { isRateLimited, getClientIp, sanitizeInput } from '@/lib/security';
 import { calculateLeadScore } from '@/lib/chat-lead-mailer';
 import { getProduct } from '@/lib/software/catalog';
 import { maskContact, redactSensitive } from '@/lib/chat/safety';
 import { ensureConversation, findSavedRequest, referenceFor, REQUEST_ID_PATTERN } from '@/lib/chat/leads';
+import { publicDeliveryFields, sendEnquiryEmails, type EnquiryEmailData } from '@/lib/email/enquiry';
 import {
   formatPhone, isValidCity, isValidCompany, isValidE164, isValidEmail, isValidName, isValidPreferredDate, normalizeName,
 } from '@/lib/chat/validation';
@@ -20,8 +20,8 @@ import {
  * Requests submitted from the AI Business Consultant: free demo, free
  * consultation, quotation, existing-customer support and callback.
  *
- * Delivery follows /api/demo-request: live (saved to `chat_leads`, the team is
- * emailed, a reference is issued) on the Vercel production deployment or where
+ * Delivery follows /api/demo-request: live (saved to `chat_leads`, a reference is issued,
+ * then the team and the visitor are emailed through lib/email) on the Vercel production deployment or where
  * CHAT_REQUEST_DELIVERY=live. Everywhere else requests are validated and a
  * masked summary is logged ("dry-run"): nothing is saved, no email is sent and
  * no reference is issued. CHAT_REQUEST_DELIVERY=dry-run forces dry-run in production.
@@ -280,48 +280,76 @@ function toLead(req: ChatRequest, flag: { redacted: boolean }): LeadRow {
   }
 }
 
-function emailHtml(req: ChatRequest, reference: string, lead: LeadRow, score: number, chatLanguage: string): string {
-  const row = (k: string, v: string) =>
-    `<tr><td style="padding:6px 12px 6px 0;color:#475569;font-weight:bold;vertical-align:top;width:170px">${escapeHtml(k)}</td><td style="padding:6px 0;white-space:pre-wrap">${escapeHtml(v)}</td></tr>`;
-  return `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;border:1px solid #e2e8f0;border-radius:8px">
-  <div style="background:#0A1F6B;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0">
-    <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">AI Business Consultant 2.1</div>
-    <div style="font-size:19px;font-weight:bold;margin-top:4px">${escapeHtml(TYPE_LABEL[req.type])} · ${escapeHtml(reference)}</div>
-  </div>
-  <table style="width:100%;border-collapse:collapse;padding:16px 20px;font-size:14px;color:#0f172a;margin:12px 20px">
-    ${row('Name', lead.name)}${row('Company', lead.company)}${row('Email', lead.email || 'Not given')}${row('Phone', phoneLabel(req) || 'Not given')}
-    ${row('Interest', lead.service_interest)}${lead.details.map(([k, v]) => row(k, v)).join('')}
-    ${row('Chat language', chatLanguage)}${row('Internal lead score', `${score} / 105 (internal only)`)}
-  </table>
-  <div style="font-size:11px;color:#94a3b8;padding:12px 20px;border-top:1px solid #e2e8f0">Sent automatically from the hypercodeit.com AI assistant. Times are the visitor's preference; nothing has been scheduled. Reply to contact the visitor.</div>
-</div>`;
-}
+const TIME_WINDOW_LABEL: Record<'en' | 'es', Record<string, string>> = {
+  en: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', any: 'Any time' },
+  es: { morning: 'Mañana', afternoon: 'Tarde', evening: 'Noche', any: 'Cualquier hora' },
+};
+const KIND: Record<ChatRequestType, EnquiryEmailData['kind']> = {
+  demo: 'demo', consultation: 'consultation', quote: 'quote', support: 'support', callback: 'callback',
+};
+/** Rows already shown as their own fields in the email, so they are not repeated as details. */
+const SHOWN_AS_FIELDS = new Set(['Preferred date', 'Preferred time', 'Software', 'Service', 'Project type', 'Location', 'Goal', 'Description', 'Budget (visitor input)']);
 
-/** Sends the team notification, retrying once. The request is already saved either way. */
-async function notifyTeam(req: ChatRequest, reference: string, lead: LeadRow, score: number, chatLanguage: string): Promise<void> {
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) {
-    console.warn(`[Chat Request] RESEND_API_KEY missing: ${reference} saved, team email not sent.`);
-    return;
+/** The data for the team notification and the customer thank-you; only what the visitor entered. */
+function toEmailData(
+  req: ChatRequest, reference: string, lead: LeadRow, score: number, chatLanguage: string, savedAt: Date, flag: { redacted: boolean }, chatSummary?: string,
+): EnquiryEmailData {
+  const locale = req.locale === 'es' ? 'es' : 'en';
+  const detail = (key: string) => lead.details.find(([k]) => k === key)?.[1];
+  const base: EnquiryEmailData = {
+    reference,
+    kind: KIND[req.type],
+    channel: 'AI Business Consultant (website chatbot)',
+    fromChatbot: true,
+    locale,
+    name: lead.name,
+    company: lead.company !== 'Not given' ? lead.company : undefined,
+    email: lead.email || undefined,
+    phone: phoneLabel(req) || undefined,
+    enquiryType: `${TYPE_LABEL[req.type]} (AI chatbot)`,
+    industry: req.type === 'demo' ? req.industry : undefined,
+    chatSummary,
+    leadStatus: 'New',
+    details: [
+      ...lead.details.filter(([k]) => !SHOWN_AS_FIELDS.has(k)),
+      ['Chat language', chatLanguage],
+      ['Internal lead score', `${score} / 105 (internal only)`],
+    ],
+    submittedAt: savedAt,
+  };
+  switch (req.type) {
+    case 'demo':
+      return {
+        ...base,
+        service: detail('Software'),
+        requirements: clean(req.notes, flag) || undefined,
+        city: clean(req.location, flag) || undefined,
+        whatsapp: req.contactMethod === 'whatsapp' ? phoneLabel(req) || undefined : undefined,
+        preferredDate: req.preferredDate || undefined,
+        preferredTime: TIME_WINDOW_LABEL[locale][req.timeWindow] ?? req.timeWindow,
+        timezone: clean(req.timezone, flag) || undefined,
+      };
+    case 'consultation':
+      return {
+        ...base,
+        service: SERVICE_LABEL[req.service],
+        requirements: detail('Goal'),
+        preferredDate: req.preferredDate || undefined,
+        preferredTime: TIME_WINDOW_LABEL[locale][req.timeWindow] ?? req.timeWindow,
+        timezone: clean(req.timezone, flag) || undefined,
+      };
+    case 'quote':
+      return {
+        ...base,
+        service: PROJECT_LABEL[req.projectType],
+        requirements: detail('Description'),
+        budget: req.budget ? `${clean(req.budget, flag)} ${req.currency}` : undefined,
+      };
+    case 'support':
+      return { ...base, service: detail('Product / service'), message: detail('Description') };
+    case 'callback':
+      return { ...base, preferredTime: clean(req.preferredTime, flag) || undefined };
   }
-  const resend = new Resend(resendKey);
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const { error } = await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'HyperCode <HR@hypercodeit.com>',
-        to: process.env.HYPERCODE_CONTACT_EMAIL || 'hr@hypercodeit.com',
-        ...(lead.email ? { replyTo: lead.email } : {}),
-        subject: `[AI Consultant] ${TYPE_LABEL[req.type]}: ${lead.company !== 'Not given' ? lead.company : lead.name} (${reference})`,
-        html: emailHtml(req, reference, lead, score, chatLanguage),
-      });
-      if (!error) return;
-      console.error(`[Chat Request] Team email failed (attempt ${attempt}) for ${reference}:`, error.name, error.message);
-    } catch (err) {
-      console.error(`[Chat Request] Team email failed (attempt ${attempt}) for ${reference}:`, err instanceof Error ? err.message : err);
-    }
-    if (attempt === 1) await new Promise((resolve) => setTimeout(resolve, 700));
-  }
-  console.error(`[Chat Request] Team email NOT sent for ${reference}. The request is saved in chat_leads (Admin → Leads); follow up from there.`);
 }
 
 export async function POST(req: Request): Promise<NextResponse<ChatRequestResult>> {
@@ -440,8 +468,35 @@ export async function POST(req: Request): Promise<NextResponse<ChatRequestResult
     return fail(500, 'server');
   }
 
-  const reference = referenceFor(PREFIX[data.type], saved as { id: string; created_at: string });
-  await notifyTeam(data, reference, lead, score, chatLanguage);
+  let chatSummary: string | undefined;
+  if (conversationId) {
+    try {
+      const { data: msgs } = await supabase
+        .from('chat_messages')
+        .select('sender, message')
+        .eq('conversation_id', conversationId)
+        .eq('sender', 'user')
+        .order('created_at', { ascending: false })
+        .limit(5);
+      const userLines = (msgs ?? [])
+        .reverse()
+        .map((m) => clean(String((m as { message?: string }).message ?? ''), flag))
+        .filter(Boolean);
+      if (userLines.length) chatSummary = userLines.join('\n').slice(0, 800);
+    } catch {
+      // Non-critical enrichment; never block confirmation if chat history cannot be read.
+    }
+  }
+  if (!chatSummary) {
+    chatSummary = `${TYPE_LABEL[data.type]}: ${lead.service_interest} (${lead.timeline})`;
+  }
 
-  return NextResponse.json<ChatRequestResult>({ success: true, mode: 'live', reference, redacted: flag.redacted });
+  const savedRow = saved as { id: string; created_at: string };
+  const reference = referenceFor(PREFIX[data.type], savedRow);
+  // Saved: the team notification and the customer thank-you go out independently, each retried on its own.
+  const delivery = await sendEnquiryEmails(toEmailData(data, reference, lead, score, chatLanguage, new Date(savedRow.created_at), flag, chatSummary));
+
+  return NextResponse.json<ChatRequestResult>({
+    success: true, mode: 'live', reference, redacted: flag.redacted, ...publicDeliveryFields(delivery),
+  });
 }

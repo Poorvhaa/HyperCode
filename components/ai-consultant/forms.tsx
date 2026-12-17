@@ -259,6 +259,7 @@ function Outcome({
       reference={result.reference}
       duplicate={result.duplicate}
       redacted={result.redacted}
+      emailSent={result.confirmationEmailSent}
       next={next}
       onHome={ctx.goHome}
       onAsk={ctx.askQuestion}

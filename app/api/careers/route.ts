@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { Resend } from 'resend';
+import { HYPERCODE_BRAND, getEmailConfig } from '@/lib/email/config';
+import { sendEmail } from '@/lib/email/send';
+import { brandEmailLayout, esc, officialFooterHtml, officialFooterText } from '@/lib/email/templates';
+import { maskContact } from '@/lib/chat/safety';
 import {
   NAME_REGEX,
   EMAIL_REGEX,
@@ -9,14 +12,6 @@ import {
   getPhoneDigitCount,
   sanitizePayload
 } from '@/lib/validation';
-
-// Initialize Resend
-const resendApiKey = process.env.RESEND_API_KEY || '';
-const resend = resendApiKey ? new Resend(resendApiKey) : null;
-const contactRecipient = process.env.HYPERCODE_CONTACT_EMAIL || 'hr@hypercodeit.com';
-const resendFromEmail =
-  process.env.RESEND_FROM_EMAIL ||
-  'HyperCode <HR@hypercodeit.com>';
 
 const careersSchema = z.object({
   name: z.string().trim().min(2).max(80).regex(NAME_REGEX),
@@ -185,192 +180,132 @@ export async function POST(req: Request) {
       console.log('[Careers API] SUCCESS: Candidate pool profile created. ID:', candData.id);
     }
 
-    // 7. Trigger Email Notifications via Resend
+    // 7. Trigger Email Notifications via centralized lib/email transport
     let adminEmailSent = false;
     let userEmailSent = false;
+    const emailConfig = getEmailConfig();
+    const isSpanish = locale === 'es';
+    const careerLocale: 'en' | 'es' = isSpanish ? 'es' : 'en';
+    const safeResumeUrl = /^https?:\/\//i.test(resumeUrl) ? resumeUrl : '#';
+    const safeLinkedin = linkedin && /^https?:\/\//i.test(linkedin) ? linkedin : '';
 
-    if (resend) {
-      console.log('[Careers API] Resend configured. Preparing notification emails...');
-      try {
-        // A. Recruiter Alert Email
-        const adminEmailHtml = `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <div style="background-color: #145BFF; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 24px;">
-                  <h2 style="margin: 0; font-size: 18px;">New Candidate Application</h2>
-                  <p style="margin: 5px 0 0 0; font-size: 13px;">Position: <strong>${position}</strong></p>
-                </div>
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; width: 150px; color: #475569;">Candidate Name:</td>
-                    <td style="padding: 8px 0; font-weight: bold;">${name}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Email:</td>
-                    <td style="padding: 8px 0;"><a href="mailto:${email}">${email}</a></td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Phone:</td>
-                    <td style="padding: 8px 0;">${phone || 'Not provided'}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">LinkedIn:</td>
-                    <td style="padding: 8px 0;">${linkedin ? `<a href="${linkedin}" target="_blank">${linkedin}</a>` : 'Not provided'}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Experience:</td>
-                    <td style="padding: 8px 0;">${yearsExperience} years</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Primary Skills:</td>
-                    <td style="padding: 8px 0; font-weight: bold; color: #145BFF;">${skills || 'Not specified'}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: bold; color: #475569;">Resume File:</td>
-                    <td style="padding: 8px 0;"><a href="${resumeUrl}" target="_blank" style="background-color: #145BFF; color: white; padding: 4px 10px; text-decoration: none; border-radius: 4px; font-size: 11px; font-weight: bold;">Download Resume</a></td>
-                  </tr>
-                </table>
-                <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 15px; margin-top: 10px; white-space: pre-wrap;">
-                  <strong>Cover Message:</strong><br/>
-                  ${message || 'No cover message submitted.'}
-                </div>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        `;
+    if (emailConfig.transport !== 'none') {
+      const adminBody = `
+<tr><td class="hc-pad" style="padding:26px 32px 12px 32px;">
+  <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2F7A0A;">CAREERS APPLICATION</div>
+  <h1 style="margin:6px 0 8px 0;font-size:22px;color:#0A1F6B;">New Candidate Application</h1>
+  <p style="margin:0 0 16px 0;font-size:14px;color:#1E293B;">Position: <strong>${esc(position)}</strong></p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;color:#1E293B;">
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Candidate Name</td><td style="padding:8px 0;font-weight:700;border-bottom:1px solid #EEF2F7;">${esc(name)}</td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Email</td><td style="padding:8px 0;border-bottom:1px solid #EEF2F7;"><a href="mailto:${esc(email)}">${esc(email)}</a></td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Phone</td><td style="padding:8px 0;border-bottom:1px solid #EEF2F7;">${esc(phone || 'Not provided')}</td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">LinkedIn</td><td style="padding:8px 0;border-bottom:1px solid #EEF2F7;">${safeLinkedin ? `<a href="${esc(safeLinkedin)}" target="_blank">${esc(safeLinkedin)}</a>` : 'Not provided'}</td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Experience</td><td style="padding:8px 0;border-bottom:1px solid #EEF2F7;">${yearsExperience} years</td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Primary Skills</td><td style="padding:8px 0;font-weight:700;color:#145BFF;border-bottom:1px solid #EEF2F7;">${esc(skills || 'Not specified')}</td></tr>
+    <tr><td width="38%" style="padding:8px 0;font-weight:700;color:#64748B;border-bottom:1px solid #EEF2F7;">Resume</td><td style="padding:8px 0;border-bottom:1px solid #EEF2F7;"><a href="${esc(safeResumeUrl)}" target="_blank" style="background-color:#145BFF;color:white;padding:5px 12px;text-decoration:none;border-radius:999px;font-size:12px;font-weight:700;">Download Resume</a></td></tr>
+  </table>
+  <div style="background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-top:14px;font-size:14px;white-space:pre-wrap;color:#1E293B;">
+    <strong>Cover Message:</strong><br>${esc(message || 'No cover message submitted.')}
+  </div>
+</td></tr>
+${officialFooterHtml(emailConfig.contactEmail, 'en')}`;
 
-        // B. Candidate Confirmation Email
-        const isSpanish = locale === 'es';
-        const userSubject = isSpanish
-          ? 'Hemos recibido su solicitud de empleo - HyperCode'
-          : 'Application Received - HyperCode';
+      const adminEmailHtml = brandEmailLayout({ preheader: `New Career Application: ${position}`, body: adminBody, lang: 'en' });
+      const adminEmailText = [
+        'NEW CANDIDATE APPLICATION',
+        `Position: ${position}`,
+        `Candidate Name: ${name}`,
+        `Email: ${email}`,
+        `Phone: ${phone || 'Not provided'}`,
+        `Experience: ${yearsExperience} years`,
+        `Primary Skills: ${skills || 'Not specified'}`,
+        `Resume: ${safeResumeUrl}`,
+        `Cover Message: ${message || 'No cover message submitted.'}`,
+        '',
+        ...officialFooterText(emailConfig.contactEmail, 'en'),
+      ].join('\n');
 
-        const userEmailHtml = isSpanish ? `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <p>Hola <strong>${name}</strong>,</p>
-                <p>Gracias por postularse para la vacante de <strong>"${position}"</strong> en HyperCode.</p>
-                <p>Confirmamos que hemos recibido sus detalles y su currículum correctamente. Nuestro equipo de adquisición de talento técnico revisará su perfil, habilidades y años de experiencia para evaluar la compatibilidad con las necesidades de nuestros clientes.</p>
-                <p>Si su perfil coincide con la vacante, un reclutador de HyperCode se pondrá en contacto con usted en un plazo de 3 a 5 días hábiles para programar una llamada de preselección inicial.</p>
-                <div style="margin: 20px 0; padding: 15px; background-color: #f8fafc; border-radius: 6px; font-size: 13px; color: #475569;">
-                  <strong>Detalles de su postulación:</strong><br/>
-                  • Posición: ${position}<br/>
-                  • Experiencia: ${yearsExperience} años<br/>
-                  • Currículum: <a href="${resumeUrl}" target="_blank">Ver Archivo Cargado</a>
-                </div>
-                <p>Agradecemos su interés en formar parte de nuestro equipo de ingeniería.</p>
-                <p>Atentamente,</p>
-                <p style="margin: 0; font-weight: bold; color: #145BFF;">Adquisición de Talento de HyperCode</p>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        ` : `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; padding: 40px 20px;">
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); overflow: hidden;">
-              <div style="padding: 32px 32px 20px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;">
-                <img src="https://hypercodeit.com/logo.png" alt="HyperCode Logo" width="180" style="border: 0; display: block; margin: 0 auto; width: 180px; height: auto;" />
-                <div style="margin-top: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #64748b; text-transform: uppercase;">
-                  WE SOLVE. WE BUILD. YOU GROW.
-                </div>
-              </div>
-              <div style="padding: 32px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <p>Hi <strong>${name}</strong>,</p>
-                <p>Thank you for applying for the <strong>"${position}"</strong> position at HyperCode.</p>
-                <p>We confirm that we have successfully received your candidate profile and resume. Our technical recruitment team will review your credentials, core skills, and background mapping against this role.</p>
-                <p>If your background matches our clients' requirements, a HyperCode recruiter will reach out within 3 to 5 business days to coordinate a screening call.</p>
-                <div style="margin: 20px 0; padding: 15px; background-color: #f8fafc; border-radius: 6px; font-size: 13px; color: #475569;">
-                  <strong>Application Highlights:</strong><br/>
-                  • Position: ${position}<br/>
-                  • Experience: ${yearsExperience} years<br/>
-                  • Resume: <a href="${resumeUrl}" target="_blank">View Uploaded File</a>
-                </div>
-                <p>We appreciate your interest in building your career with HyperCode.</p>
-                <p>Best regards,</p>
-                <p style="margin: 0; font-weight: bold; color: #145BFF;">HyperCode Talent Acquisition Squad</p>
-              </div>
-              <div style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                <div style="font-weight: bold; color: #475569; margin-bottom: 4px;">HyperCode IT Solutions</div>
-                <div><a href="mailto:solutions@hypercodeit.com" style="color: #145BFF; text-decoration: none;">solutions@hypercodeit.com</a></div>
-                <div style="margin-top: 4px;"><a href="https://hypercodeit.com" target="_blank" style="color: #64748b; text-decoration: none;">https://hypercodeit.com</a></div>
-              </div>
-            </div>
-          </div>
-        `;
+      const userSubject = isSpanish
+        ? 'Hemos recibido su solicitud de empleo - HyperCode IT'
+        : 'Application Received - HyperCode IT';
 
-        try {
-          const { data: adminEmailData, error: adminEmailError } = await resend.emails.send({
-            from: resendFromEmail,
-            to: contactRecipient,
-            replyTo: email,
-            subject: `[Applicant Alert] New Application: ${name} - ${position}`,
-            html: adminEmailHtml,
-          });
+      const userBody = isSpanish ? `
+<tr><td class="hc-pad" style="padding:26px 32px 12px 32px;font-size:15px;line-height:1.65;color:#1E293B;">
+  <p style="margin:0 0 14px 0;font-weight:700;color:#0A1F6B;">Hola ${esc(name)},</p>
+  <p style="margin:0 0 14px 0;">Gracias por postularse para la vacante de <strong>"${esc(position)}"</strong> en HyperCode IT.</p>
+  <p style="margin:0 0 14px 0;">Confirmamos que hemos recibido sus detalles y su currículum correctamente. Nuestro equipo de adquisición de talento revisará su perfil y experiencia.</p>
+  <p style="margin:0 0 14px 0;">Si su perfil coincide con la vacante, un reclutador se pondrá en contacto con usted en un plazo de 3 a 5 días hábiles.</p>
+  <div style="margin:16px 0;padding:15px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#475569;">
+    <strong>Detalles de su postulación:</strong><br>
+    &bull; Posición: ${esc(position)}<br>
+    &bull; Experiencia: ${yearsExperience} años<br>
+    &bull; Currículum: <a href="${esc(safeResumeUrl)}" target="_blank">Ver Archivo Cargado</a>
+  </div>
+  <p style="margin:0 0 6px 0;">Atentamente,<br><strong style="color:#0A1F6B;">Adquisición de Talento de HyperCode IT</strong></p>
+</td></tr>
+${officialFooterHtml(emailConfig.contactEmail, 'es')}` : `
+<tr><td class="hc-pad" style="padding:26px 32px 12px 32px;font-size:15px;line-height:1.65;color:#1E293B;">
+  <p style="margin:0 0 14px 0;font-weight:700;color:#0A1F6B;">Dear ${esc(name)},</p>
+  <p style="margin:0 0 14px 0;">Thank you for applying for the <strong>"${esc(position)}"</strong> position at HyperCode IT.</p>
+  <p style="margin:0 0 14px 0;">We confirm that we have received your candidate profile and resume. Our technical recruitment team will review your skills and experience against this role.</p>
+  <p style="margin:0 0 14px 0;">If your background matches our requirements, a HyperCode IT recruiter will contact you within 3 to 5 business days.</p>
+  <div style="margin:16px 0;padding:15px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#475569;">
+    <strong>Application Highlights:</strong><br>
+    &bull; Position: ${esc(position)}<br>
+    &bull; Experience: ${yearsExperience} years<br>
+    &bull; Resume: <a href="${esc(safeResumeUrl)}" target="_blank">View Uploaded File</a>
+  </div>
+  <p style="margin:0 0 6px 0;">Best Regards,<br><strong style="color:#0A1F6B;">HyperCode IT Talent Acquisition Team</strong></p>
+</td></tr>
+${officialFooterHtml(emailConfig.contactEmail, 'en')}`;
 
-          if (adminEmailError) {
-            console.error('[Careers API] Recruiter email failed:', {
-              name: adminEmailError.name,
-              message: adminEmailError.message
-            });
-          } else {
-            console.log('[Careers API] Recruiter alert email sent to:', contactRecipient);
-            adminEmailSent = true;
-          }
-        } catch (adminEmailErr) {
-          console.error('[Careers API] Recruiter email exception:', adminEmailErr);
-        }
+      const userEmailHtml = brandEmailLayout({ preheader: userSubject, body: userBody, lang: careerLocale });
+      const userEmailText = [
+        isSpanish ? `Hola ${name},` : `Dear ${name},`,
+        '',
+        isSpanish ? `Hemos recibido su solicitud para "${position}" en HyperCode IT.` : `Thank you for applying for "${position}" at HyperCode IT.`,
+        `Position: ${position} | Experience: ${yearsExperience} years`,
+        '',
+        ...officialFooterText(emailConfig.contactEmail, careerLocale),
+      ].join('\n');
 
-        try {
-          const { data: userEmailData, error: userEmailError } = await resend.emails.send({
-            from: resendFromEmail,
-            to: email,
-            subject: userSubject,
-            html: userEmailHtml,
-          });
+      const [adminRes, userRes] = await Promise.all([
+        sendEmail({
+          kind: 'internal',
+          fromName: HYPERCODE_BRAND,
+          to: emailConfig.notificationTo,
+          replyTo: email,
+          subject: `NEW CAREER APPLICATION | HyperCode IT | ${name} - ${position}`,
+          html: adminEmailHtml,
+          text: adminEmailText,
+          idempotencyKey: `HC-CAREER-${appData.id}-internal`,
+        }),
+        emailConfig.customerConfirmationEnabled
+          ? sendEmail({
+              kind: 'customer',
+              fromName: HYPERCODE_BRAND,
+              to: email,
+              replyTo: emailConfig.replyTo,
+              subject: userSubject,
+              html: userEmailHtml,
+              text: userEmailText,
+              idempotencyKey: `HC-CAREER-${appData.id}-customer`,
+            })
+          : Promise.resolve({ status: 'skipped' as const, transport: emailConfig.transport, attempts: 0 }),
+      ]);
 
-          if (userEmailError) {
-            console.error('[Careers API] Candidate confirmation email failed:', {
-              name: userEmailError.name,
-              message: userEmailError.message
-            });
-          } else {
-            console.log('[Careers API] Candidate confirmation email sent to:', email);
-            userEmailSent = true;
-          }
-        } catch (userEmailErr) {
-          console.error('[Careers API] Candidate confirmation email exception:', userEmailErr);
-        }
-      } catch (emailErr) {
-        console.error('[Careers API] ERROR: Resend careers email failed:', emailErr);
-      }
+      adminEmailSent = adminRes.status === 'accepted';
+      userEmailSent = userRes.status === 'accepted';
+      console.info('[Careers API] Email dispatch:', {
+        appId: appData.id,
+        internal: adminRes.status,
+        customer: userRes.status,
+        applicant: maskContact(email),
+      });
     } else {
-      console.log('[Careers API] Resend not configured. Skipping email notifications.');
+      console.warn('[Careers API] Email provider not configured. Application saved without email delivery.');
     }
 
-    console.log('[Careers API] E2E Careers Application Workflow Completed Successfully.');
     return NextResponse.json({
       success: true,
       saved: true,
@@ -378,15 +313,14 @@ export async function POST(req: Request) {
       userEmailSent,
       data: appData,
       warning:
-        adminEmailSent && userEmailSent
+        adminEmailSent && (userEmailSent || !emailConfig.customerConfirmationEnabled)
           ? undefined
           : 'Your application was saved, but one or more emails could not be sent.'
     });
-  } catch (err: any) {
-    console.log('[Careers API] catch block triggered:', err);
+  } catch (err: unknown) {
     if (err instanceof z.ZodError) {
       const fieldErrors: Record<string, string> = {};
-      err.issues.forEach((e: any) => {
+      err.issues.forEach((e) => {
         const path = e.path.join('.');
         if (path) {
           fieldErrors[path] = e.message;
@@ -401,7 +335,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    console.error('[Careers API] CRITICAL: Unexpected route error:', err);
-    return NextResponse.json({ success: false, error: `Internal server error: ${err.message || err}` }, { status: 500 });
+    console.error('[Careers API] CRITICAL: Unexpected route error:', err instanceof Error ? err.message : 'unknown error');
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { Loader2, AlertCircle, CheckCircle, Check } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { trackGAEvent } from '@/lib/analytics';
 import { motion } from 'framer-motion';
+import { EnquirySuccessText, enquiryOutcome, type EnquiryOutcome } from '@/components/enquiry-success-text';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import {
   createNameSchema,
@@ -26,6 +27,8 @@ function ContactFormContent() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [outcome, setOutcome] = useState<EnquiryOutcome | null>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   const contactFieldOrder = [
     'name',
@@ -45,6 +48,7 @@ function ContactFormContent() {
   });
 
   const t = useTranslations('Contact.form');
+  const te = useTranslations('Enquiry');
   const tNav = useTranslations('Navigation');
   const tConsult = useTranslations('Consultation');
   const tAi = useTranslations('AIConsultant');
@@ -76,6 +80,7 @@ function ContactFormContent() {
     { id: 'IT Staffing & Staff Augmentation', label: t('serviceOptions.itStaffingAugmentation') },
     { id: 'Managed IT Services', label: t('serviceOptions.managedItServices') },
     { id: 'Digital Marketing', label: t('serviceOptions.digitalMarketing') },
+    { id: 'Partnership Opportunity', label: t('serviceOptions.partnershipOpportunity') },
     { id: 'Other Technology Requirement', label: t('serviceOptions.otherTechRequirement') },
   ];
 
@@ -199,6 +204,7 @@ function ContactFormContent() {
           services: [sanitizedData.services], // Pass as array for backend compatibility
           source: 'website',
           locale,
+          website_url: honeypotRef.current?.value ?? '',
         }),
       });
 
@@ -228,11 +234,11 @@ function ContactFormContent() {
         label: sanitizedData.services,
       });
 
+      setOutcome(enquiryOutcome(result, sanitizedData.name, sanitizedData.email));
       setSubmitted(true);
       reset();
-      setTimeout(() => setSubmitted(false), 5000);
     } catch (err) {
-      setError(t('errorSubmit'));
+      setError(te('errorSubmit'));
       console.error('Contact form error:', err);
     } finally {
       setSubmitting(false);
@@ -252,7 +258,7 @@ function ContactFormContent() {
 
   const remainingChars = Math.max(0, 2000 - messageValue.trim().length);
 
-  if (submitted) {
+  if (submitted && outcome) {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
@@ -261,8 +267,15 @@ function ContactFormContent() {
       >
         <CheckCircle size={32} className="text-green-600 flex-shrink-0" />
         <div>
-          <h3 className="text-h3 text-green-900">{t('successTitle')}</h3>
-          <p className="text-body text-green-800 mt-2">{t('successText')}</p>
+          <h3 className="text-h3 text-green-900">{te('successTitle', { name: outcome.name })}</h3>
+          <EnquirySuccessText outcome={outcome} className="text-body text-green-800 mt-2" />
+          <button
+            type="button"
+            onClick={() => { setSubmitted(false); setOutcome(null); }}
+            className="mt-4 text-sm font-bold text-royal-blue hover:text-blue-700 transition-colors cursor-pointer"
+          >
+            {te('submitAnother')}
+          </button>
         </div>
       </motion.div>
     );
@@ -274,6 +287,10 @@ function ContactFormContent() {
       onSubmit={handleSubmit(onSubmit, (errs) => focusAndScrollToError(errs))}
       className="space-y-8 text-left bg-white/70 backdrop-blur-lg p-8 sm:p-12 rounded-3xl border border-slate-100 shadow-xl"
     >
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="contact-website-url">Website</label>
+        <input id="contact-website-url" ref={honeypotRef} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       {error && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex gap-3 text-sm" role="alert">
           <AlertCircle size={20} className="flex-shrink-0" />
@@ -513,6 +530,7 @@ function ContactFormContent() {
             <option value="Legacy System Migration">Legacy System Migration</option>
             <option value="Consulting & Feasibility Audit">Consulting & Feasibility Audit</option>
             <option value="Staffing / Recruiting Agency Service">Staffing / Recruiting Agency Service</option>
+            <option value="Partnership Opportunity">Partnership Opportunity</option>
           </select>
         </div>
 
