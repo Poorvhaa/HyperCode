@@ -128,15 +128,82 @@ export function getCountry(iso: string): Country | undefined {
 /** National-number rules (after removing the trunk prefix). */
 const NANP = /^[2-9]\d{2}[2-9]\d{6}$/;
 const RULES: Record<string, RegExp> = {
-  IN: /^[1-9]\d{9}$/,
+  IN: /^[6-9]\d{9}$/,
   GB: /^[1-9]\d{8,9}$/,
   AE: /^(?:5\d{8}|[2-9]\d{7})$/,
   AU: /^[2-478]\d{8}$/,
   SG: /^[3689]\d{7}$/,
   SA: /^(?:5\d{8}|1\d{7,8})$/,
   FR: /^[1-9]\d{8}$/,
-  DE: /^[1-9]\d{5,13}$/,
+  DE: /^[1-9]\d{5,12}$/,
+  ES: /^[6-9]\d{8}$/,
+  MX: /^[1-9]\d{9}$/,
+  BR: /^[1-9]\d{9,10}$/,
+  JP: /^[1-9]\d{8,9}$/,
+  NL: /^[1-9]\d{8}$/,
+  NZ: /^[2-9]\d{7,9}$/,
+  QA: /^[3-7]\d{7}$/,
+  KW: /^[2569]\d{7}$/,
+  BH: /^[1367]\d{7}$/,
+  OM: /^[279]\d{7}$/,
 };
+
+const DIGIT_BOUNDS: Record<string, [number, number]> = {
+  IN: [10, 10],
+  GB: [9, 10],
+  AE: [8, 9],
+  AU: [9, 9],
+  SG: [8, 8],
+  SA: [8, 9],
+  FR: [9, 9],
+  DE: [6, 13],
+  ES: [9, 9],
+  MX: [10, 10],
+  BR: [10, 11],
+  JP: [9, 10],
+  NL: [9, 9],
+  NZ: [8, 10],
+  QA: [8, 8],
+  KW: [8, 8],
+  BH: [8, 8],
+  OM: [8, 8],
+};
+
+export interface CountryPhoneSpec {
+  iso: string;
+  dial: string;
+  minDigits: number;
+  maxDigits: number;
+  exactDigits: number | null;
+}
+
+/** Country-specific national digit length specification (never a blanket 10-digit cap). */
+export function getCountryPhoneSpec(iso: string): CountryPhoneSpec {
+  const country = getCountry(iso) ?? getCountry('US')!;
+  if (country.dial === '1') {
+    return { iso: country.iso, dial: country.dial, minDigits: 10, maxDigits: 10, exactDigits: 10 };
+  }
+  const explicit = DIGIT_BOUNDS[country.iso];
+  if (explicit) {
+    const [minDigits, maxDigits] = explicit;
+    return {
+      iso: country.iso,
+      dial: country.dial,
+      minDigits,
+      maxDigits,
+      exactDigits: minDigits === maxDigits ? minDigits : null,
+    };
+  }
+  const minDigits = Math.max(5, 8 - country.dial.length);
+  const maxDigits = Math.min(14, 15 - country.dial.length);
+  return {
+    iso: country.iso,
+    dial: country.dial,
+    minDigits,
+    maxDigits,
+    exactDigits: minDigits === maxDigits ? minDigits : null,
+  };
+}
 /** Countries whose E.164 form keeps a leading 0. */
 const KEEP_LEADING_ZERO = new Set(['IT', 'SM']);
 

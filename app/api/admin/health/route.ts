@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { runDbHealthCheck } from '@/lib/database-health';
 import { getSupabaseServer } from '@/lib/supabase-server';
+import { getEmailHealthSummary } from '@/lib/email/config';
+import { checkResendDomainStatus } from '@/lib/email/send';
 
 export async function GET(req: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -45,8 +47,27 @@ export async function GET(req: Request) {
   }
 
   try {
-    const report = await runDbHealthCheck();
-    return NextResponse.json(report);
+    const [report, domainCheck] = await Promise.all([
+      runDbHealthCheck(),
+      checkResendDomainStatus('hypercodeit.com'),
+    ]);
+    const emailSummary = getEmailHealthSummary();
+    const emailWarnings = [...emailSummary.warnings];
+    if (domainCheck.checked && domainCheck.domainFound === false) {
+      emailWarnings.push(`Domain "${domainCheck.domain}" was not found in this Resend account.`);
+    } else if (domainCheck.checked && domainCheck.domainStatus && domainCheck.domainStatus !== 'verified') {
+      emailWarnings.push(`Resend domain "${domainCheck.domain}" status is "${domainCheck.domainStatus}" (must be "verified").`);
+    } else if (domainCheck.checked && domainCheck.error) {
+      emailWarnings.push(`Resend domain check reported: ${domainCheck.error}`);
+    }
+    return NextResponse.json({
+      ...report,
+      email: {
+        ...emailSummary,
+        domainCheck,
+        warnings: emailWarnings,
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({
       success: false,

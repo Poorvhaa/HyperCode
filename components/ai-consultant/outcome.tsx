@@ -146,9 +146,9 @@ export function FailureCard({
           <span className="min-w-0"><span className={cx(k, 'block')}>WhatsApp</span><span className={cx(v, 'block')}>{WHATSAPP_DISPLAY}</span></span>
           <span className="sr-only"> {copy.handoff.newTab}</span>
         </a>
-        <a href={GENERAL_CONTACT.emailHref} className={contact}>
+        <a href={`${GENERAL_CONTACT.emailHref}?subject=${encodeURIComponent('HyperCode IT — Business Inquiry')}`} className={contact}>
           <span className={cx(icon, 'bg-[#EEF4FF] text-[#145BFF]')}><Mail size={14} aria-hidden="true" /></span>
-          <span className="min-w-0"><span className={cx(k, 'block')}>{copy.handoff.email}</span><span className={cx(v, 'block')}>{GENERAL_CONTACT.email}</span></span>
+          <span className="min-w-0"><span className={cx(k, 'block')}>{copy.handoff.email}</span><span className="block truncate text-[11px] font-extrabold text-[#08162D]">{GENERAL_CONTACT.email}</span></span>
         </a>
         {OFFICIAL_OFFICES.map((o) => (
           <a key={o.id} href={o.phoneHref} className={contact}>

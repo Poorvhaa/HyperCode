@@ -294,7 +294,14 @@ export default function AIConsultantPanel({ open, onClose, locale }: AIConsultan
       case 'callback':
         return <CallbackForm copy={copy} ctx={ctx} />;
       case 'handoff':
-        return <HandoffCard copy={copy} ctx={ctx} onSchedule={() => onAction('consultation')} />;
+        return (
+          <HandoffCard
+            copy={copy}
+            ctx={ctx}
+            onSchedule={() => onAction('consultation')}
+            onCallback={() => openWidget('callback')}
+          />
+        );
       case 'catalog':
         return <CatalogBrowser copy={copy} onDemo={onProductDemo} initialCategory={item.category} />;
       case 'language':

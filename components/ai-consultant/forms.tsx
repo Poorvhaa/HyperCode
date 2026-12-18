@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, CalendarCheck, FileText, LifeBuoy, MessagesSquare, Phone, ShieldCheck, LoaderCircle, Send } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import {
@@ -15,7 +15,7 @@ import type { ConsultantCopy } from './copy';
 import { fill } from './copy';
 import { getTimezone, isIndiaTimezone, newRequestId, submitChatRequest, useCatalog, type RequestContext } from './data';
 import { FailureCard, PreviewNote, SuccessCard } from './outcome';
-import { PhoneField, type PhoneValue } from './phone-field';
+import { PhoneField, phoneRuleError, type PhoneValue } from './phone-field';
 import {
   Card, ChipGroup, Field, Note, ReviewRows, StepBar, btn, btnBlue, btnPrimary, chip, cx, eyebrow, inputClass, GRADIENT,
 } from './ui';
@@ -40,9 +40,9 @@ function rules(copy: ConsultantCopy) {
     company: ((x: string) => (!x.trim() ? v.required : isValidCompany(x) ? undefined : v.company)) as Check<string>,
     optionalCompany: ((x: string) => (!x.trim() || isValidCompany(x) ? undefined : v.company)) as Check<string>,
     city: ((x: string) => (isValidCity(x) ? undefined : v.city)) as Check<string>,
-    phone: ((p: PhoneValue) => (!p.number.trim() ? v.required : checkPhone(p.country, p.number).ok ? undefined : v.phone)) as Check<PhoneValue>,
-    optionalPhone: ((p: PhoneValue) => (!p.number.trim() || checkPhone(p.country, p.number).ok ? undefined : v.phone)) as Check<PhoneValue>,
-    phoneLive: ((p: PhoneValue) => (p.number && !/^[\d\s().+-]*$/.test(p.number) ? v.phone : undefined)) as Check<PhoneValue>,
+    phone: ((p: PhoneValue) => (!p.number.trim() ? v.required : checkPhone(p.country, p.number).ok ? undefined : phoneRuleError(p.country, copy))) as Check<PhoneValue>,
+    optionalPhone: ((p: PhoneValue) => (!p.number.trim() || checkPhone(p.country, p.number).ok ? undefined : phoneRuleError(p.country, copy))) as Check<PhoneValue>,
+    phoneLive: ((p: PhoneValue) => (p.number && !/^\d*$/.test(p.number) ? copy.phone.onlyDigits : undefined)) as Check<PhoneValue>,
   };
 }
 
@@ -145,14 +145,24 @@ function PrivacyLine({ copy }: { copy: ConsultantCopy }) {
 }
 
 function StepNav({
-  copy, step, onBack, onNext, nextLabel, sending, primary = false,
-}: { copy: ConsultantCopy; step: number; onBack: () => void; onNext: () => void; nextLabel?: string; sending?: boolean; primary?: boolean }) {
+  copy, step, onBack, onNext, nextLabel, sending, primary = false, nextDisabled = false,
+}: {
+  copy: ConsultantCopy;
+  step: number;
+  onBack: () => void;
+  onNext: () => void;
+  nextLabel?: string;
+  sending?: boolean;
+  primary?: boolean;
+  nextDisabled?: boolean;
+}) {
+  const isDisabled = Boolean(sending || nextDisabled);
   return (
     <div className="mt-3 flex gap-2">
       {step > 0 && (
         <button type="button" onClick={onBack} disabled={sending} className={btn}>{copy.steps.back}</button>
       )}
-      <button type="button" onClick={onNext} disabled={sending} aria-busy={sending} className={cx(primary ? btnPrimary : btnBlue, 'flex-1')}>
+      <button type="button" onClick={onNext} disabled={isDisabled} aria-busy={sending} className={cx(primary ? btnPrimary : btnBlue, 'flex-1')}>
         {sending && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
         {sending ? copy.steps.submitting : nextLabel ?? copy.steps.next}
         {!sending && (primary ? <Send size={14} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />)}
@@ -162,21 +172,25 @@ function StepNav({
 }
 
 function NameInput({
-  value, onChange, onBlur, invalid, ...aria
+  value, onChange, onBlur, invalid, placeholder, inputRef, ...aria
 }: {
   value: string;
   onChange: (v: string) => void;
   onBlur: () => void;
   invalid: boolean;
+  placeholder?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
   'aria-describedby'?: string;
   'aria-labelledby'?: string;
 }) {
   return (
     <input
+      ref={inputRef}
       className={inputClass}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
+      placeholder={placeholder}
       maxLength={80}
       aria-invalid={invalid}
       aria-describedby={aria['aria-describedby']}
@@ -479,6 +493,7 @@ export function DemoFlow({
         sending={sending}
         primary={step === 4}
         nextLabel={step === 4 ? c.submit : undefined}
+        nextDisabled={step === 2 && !checkPhone(f.phone.country, f.phone.number).ok}
       />
       {step === 4 && <PrivacyLine copy={copy} />}
     </Card>
@@ -644,6 +659,7 @@ export function ConsultationForm({ copy, ctx }: { copy: ConsultantCopy; ctx: Req
         sending={sending}
         primary={step === 2}
         nextLabel={step === 2 ? c.submit : undefined}
+        nextDisabled={step === 1 && !checkPhone(f.phone.country, f.phone.number).ok}
       />
       {step === 2 && <PrivacyLine copy={copy} />}
     </Card>
@@ -813,6 +829,7 @@ export function QuoteForm({ copy, ctx }: { copy: ConsultantCopy; ctx: RequestCon
         sending={sending}
         primary={step === 2}
         nextLabel={step === 2 ? c.submit : undefined}
+        nextDisabled={step === 2 && !checkPhone(f.phone.country, f.phone.number).ok}
       />
       {step === 2 && <PrivacyLine copy={copy} />}
     </Card>
@@ -920,11 +937,18 @@ export function SupportForm({ copy, ctx }: { copy: ConsultantCopy; ctx: RequestC
           error={errors.phone}
           copy={copy}
           suggested={suggested}
+          required={false}
         />
         <Note icon={<ShieldCheck size={14} aria-hidden="true" />}>{c.safety}</Note>
       </div>
       <div className="mt-3 flex">
-        <button type="button" onClick={onSubmit} disabled={sending} aria-busy={sending} className={cx(btnBlue, 'flex-1')}>
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={sending || (Boolean(f.phone.number.trim()) && !checkPhone(f.phone.country, f.phone.number).ok)}
+          aria-busy={sending}
+          className={cx(btnBlue, 'flex-1')}
+        >
           {sending && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
           {sending ? copy.steps.submitting : c.submit}
         </button>
@@ -938,33 +962,74 @@ export function SupportForm({ copy, ctx }: { copy: ConsultantCopy; ctx: RequestC
 
 export function CallbackForm({ copy, ctx }: { copy: ConsultantCopy; ctx: RequestContext }) {
   const c = copy.callback;
+  const d = copy.demo;
   const r = rules(copy);
+  const { categories } = useCatalog();
   const honeypot = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const timezone = useMemo(getTimezone, []);
+  const dateBounds = useDateBounds();
   const suggested = useMemo(suggestedCountries, []);
   const { send, sending, result, clear } = useSubmit();
   const { f, set, errors, setErrors, blur } = useFormState({
-    name: '', email: '', preferredTime: '', topic: '',
+    name: '',
+    email: '',
+    company: '',
+    service: '',
+    preferredDate: '',
+    preferredTime: '',
+    contactMethod: 'phone' as (typeof CONTACT_METHODS)[number],
+    topic: '',
     phone: { country: defaultCountry(), number: '' } as PhoneValue,
     office: (isIndiaTimezone() ? 'india' : 'usa') as 'usa' | 'india',
   });
+
+  // Immediately scroll the callback form into view and focus the name field when opened.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      nameRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   const officeOptions = [
     { value: 'usa' as const, label: ctx.locale === 'es' ? 'Sede Central en EE. UU.' : 'USA Headquarters' },
     { value: 'india' as const, label: ctx.locale === 'es' ? 'Oficina en India' : 'India Office' },
   ];
+  const phoneReady = checkPhone(f.phone.country, f.phone.number).ok;
+  const timeText = [f.preferredDate || d.flexible, f.preferredTime.trim(), timezone].filter(Boolean).join(' · ');
 
   const submit = () =>
     send({
-      type: 'callback', session_id: ctx.sessionId, locale: ctx.locale, chat_language: ctx.chatLanguage,
+      type: 'callback',
+      session_id: ctx.sessionId,
+      locale: ctx.locale,
+      chat_language: ctx.chatLanguage,
       website_url: honeypot.current?.value ?? '',
-      name: f.name.trim(), email: f.email.trim(), preferredTime: f.preferredTime, topic: f.topic, office: f.office, ...phonePayload(f.phone),
+      name: f.name.trim(),
+      email: f.email.trim(),
+      company: f.company.trim(),
+      service: f.service.trim(),
+      preferredDate: f.preferredDate,
+      preferredTime: f.preferredTime.trim(),
+      timezone,
+      contactMethod: f.contactMethod,
+      topic: f.topic.trim(),
+      office: f.office,
+      ...phonePayload(f.phone),
     });
 
   const onSubmit = async () => {
     const e: Errors = {};
     const add = (k: string, msg: string | undefined) => { if (msg) e[k] = msg; };
     add('name', r.name(f.name));
+    add('email', r.email(f.email));
     add('phone', r.phone(f.phone));
-    add('email', r.optionalEmail(f.email));
+    add('company', r.optionalCompany(f.company));
+    if (!f.service) e.service = copy.validation.required;
+    if (f.preferredDate && f.preferredDate < dateBounds.min) e.preferredDate = copy.validation.date;
     setErrors(e);
     if (Object.keys(e).length) return;
     await submit();
@@ -972,50 +1037,161 @@ export function CallbackForm({ copy, ctx }: { copy: ConsultantCopy; ctx: Request
 
   if (result) {
     const office = officeOptions.find((o) => o.value === f.office)?.label ?? '';
+    const meta = [f.service, office].filter(Boolean).join(' · ');
     return (
       <Outcome
-        result={result} copy={copy} ctx={ctx} title={c.doneTitle} meta={office} message={c.doneBody} next={[]}
-        kept={[f.name.trim(), phoneDisplay(f.phone)]} retry={submit} edit={clear} sending={sending}
+        result={result}
+        copy={copy}
+        ctx={ctx}
+        title={c.doneTitle}
+        meta={meta}
+        message={c.doneBody}
+        next={c.next.map((t) =>
+          fill(t, {
+            method: d.methods[f.contactMethod],
+            contact: `${phoneInline(f.phone)} · ${f.email.trim()}`,
+            time: timeText,
+          }),
+        )}
+        kept={[f.name.trim(), f.email.trim(), phoneDisplay(f.phone), ...(f.service ? [f.service] : [])]}
+        retry={submit}
+        edit={clear}
+        sending={sending}
       />
     );
   }
 
   return (
-    <Card>
-      <Honeypot inputRef={honeypot} />
-      <Header icon={<Phone size={13} aria-hidden="true" />} label={c.title} copy={copy} />
-      <div className="mt-2.5 flex flex-col gap-2.5">
-        <Field label={c.name} error={errors.name}>
-          <NameInput value={f.name} onChange={(v) => set('name', v, r.name, r.nameLive)} onBlur={() => blur('name', r.name, !!f.name.trim())} invalid={!!errors.name} />
-        </Field>
-        <PhoneField
-          label={c.phone}
-          value={f.phone}
-          onChange={(p) => set('phone', p, r.phone, r.phoneLive)}
-          onBlur={() => blur('phone', r.phone, !!f.phone.number.trim())}
-          error={errors.phone}
-          copy={copy}
-          suggested={suggested}
-        />
-        <Field label={c.email} error={errors.email}>
-          <input type="email" inputMode="email" className={inputClass} value={f.email} onChange={(e) => set('email', e.target.value, r.optionalEmail)} onBlur={() => blur('email', r.optionalEmail, !!f.email.trim())} maxLength={160} aria-invalid={!!errors.email} autoComplete="email" />
-        </Field>
-        <Field label={c.time}>
-          <input className={inputClass} value={f.preferredTime} onChange={(e) => set('preferredTime', e.target.value)} maxLength={120} placeholder={c.timePh} dir="auto" />
-        </Field>
-        <Field label={c.topic}>
-          <input className={inputClass} value={f.topic} onChange={(e) => set('topic', e.target.value)} maxLength={300} dir="auto" />
-        </Field>
-        <ChipGroup label={c.office} options={officeOptions} value={f.office} onChange={(v) => set('office', v)} />
-      </div>
-      <div className="mt-3 flex">
-        <button type="button" onClick={onSubmit} disabled={sending} aria-busy={sending} className={cx(btnPrimary, 'flex-1')}>
-          {sending && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
-          {sending ? copy.steps.submitting : c.submit}
-        </button>
-      </div>
-      <PrivacyLine copy={copy} />
-    </Card>
+    <div ref={cardRef} data-callback-form="true">
+      <Card>
+        <Honeypot inputRef={honeypot} />
+        <Header icon={<Phone size={13} aria-hidden="true" />} label={c.title} copy={copy} />
+        <div className="mt-2.5 flex flex-col gap-2.5">
+          <Field label={c.name} error={errors.name}>
+            <NameInput
+              inputRef={nameRef}
+              value={f.name}
+              onChange={(v) => set('name', v, r.name, r.nameLive)}
+              onBlur={() => blur('name', r.name, !!f.name.trim())}
+              placeholder={c.namePh}
+              invalid={!!errors.name}
+            />
+          </Field>
+          <Field label={c.email} error={errors.email}>
+            <input
+              type="email"
+              inputMode="email"
+              className={inputClass}
+              value={f.email}
+              onChange={(e) => set('email', e.target.value, r.email)}
+              onBlur={() => blur('email', r.email, !!f.email.trim())}
+              placeholder={c.emailPh}
+              maxLength={160}
+              aria-invalid={!!errors.email}
+              autoComplete="email"
+            />
+          </Field>
+          <PhoneField
+            label={c.phone}
+            value={f.phone}
+            onChange={(p) => set('phone', p, r.phone, r.phoneLive)}
+            onBlur={() => blur('phone', r.phone, !!f.phone.number.trim())}
+            error={errors.phone}
+            copy={copy}
+            suggested={suggested}
+          />
+          <Field label={c.company} error={errors.company}>
+            <input
+              className={inputClass}
+              value={f.company}
+              onChange={(e) => set('company', e.target.value, r.optionalCompany)}
+              onBlur={() => blur('company', r.optionalCompany, !!f.company.trim())}
+              placeholder={c.companyPh}
+              maxLength={120}
+              aria-invalid={!!errors.company}
+              autoComplete="organization"
+              dir="auto"
+            />
+          </Field>
+          <Field label={c.service} error={errors.service}>
+            <select
+              className={inputClass}
+              value={f.service}
+              onChange={(e) => set('service', e.target.value, (x) => (x ? undefined : copy.validation.required))}
+              aria-invalid={!!errors.service}
+            >
+              <option value="">{c.servicePh}</option>
+              <optgroup label={c.itServicesGroup}>
+                {c.itServices.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </optgroup>
+              {categories?.map((cat) => (
+                <optgroup key={cat.id} label={cat.name}>
+                  {cat.products.map((p) => (
+                    <option key={p.slug} value={p.name}>{p.name}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+          <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
+            <Field label={c.date} error={errors.preferredDate}>
+              <input
+                type="date"
+                className={inputClass}
+                value={f.preferredDate}
+                min={dateBounds.min}
+                max={dateBounds.max}
+                onChange={(e) => set('preferredDate', e.target.value, (x) => (x && x < dateBounds.min ? copy.validation.date : undefined))}
+                aria-invalid={!!errors.preferredDate}
+              />
+            </Field>
+            <Field label={c.time}>
+              <input
+                className={inputClass}
+                value={f.preferredTime}
+                onChange={(e) => set('preferredTime', e.target.value)}
+                maxLength={120}
+                placeholder={c.timePh}
+                dir="auto"
+              />
+            </Field>
+          </div>
+          <ChipGroup
+            label={c.contactMethod}
+            options={opts(CONTACT_METHODS, d.methods)}
+            value={f.contactMethod}
+            onChange={(v) => set('contactMethod', v)}
+          />
+          <Field label={c.topic}>
+            <TextAreaMic
+              value={f.topic}
+              onChange={(v) => set('topic', v)}
+              maxLength={600}
+              placeholder={c.topicPh}
+              copy={copy}
+              ctx={ctx}
+              height="h-16"
+            />
+          </Field>
+          <ChipGroup label={c.office} options={officeOptions} value={f.office} onChange={(v) => set('office', v)} />
+        </div>
+        <div className="mt-3 flex">
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={sending || !phoneReady}
+            aria-busy={sending}
+            className={cx(btnPrimary, 'flex-1')}
+          >
+            {sending ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <Phone size={14} aria-hidden="true" />}
+            {sending ? copy.steps.submitting : c.submit}
+          </button>
+        </div>
+        <PrivacyLine copy={copy} />
+      </Card>
+    </div>
   );
 }
 

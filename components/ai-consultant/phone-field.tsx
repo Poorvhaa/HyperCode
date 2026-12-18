@@ -2,12 +2,16 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { CheckCircle2, ChevronDown, Search } from 'lucide-react';
-import { COUNTRIES, checkPhone, detectCountry, getCountry, type Country } from '@/lib/chat/validation';
+import {
+  COUNTRIES,
+  checkPhone,
+  detectCountry,
+  getCountry,
+  getCountryPhoneSpec,
+  type Country,
+} from '@/lib/chat/validation';
 import { fill, type ConsultantCopy } from './copy';
 import { FieldError, cx, inputClass } from './ui';
-
-/** Characters a visitor may type into the number box; letters are refused as they are typed. */
-const TYPABLE = /^[\d\s().+-]*$/;
 
 export interface PhoneValue {
   country: string;
@@ -20,13 +24,27 @@ export function phoneE164(value: PhoneValue): string | null {
   return r.ok ? r.e164 : null;
 }
 
+/** Country-specific error copy when the number fails validation. */
+export function phoneRuleError(countryIso: string, copy: ConsultantCopy): string {
+  const c = getCountry(countryIso);
+  if (c?.iso === 'IN') return copy.phone.indiaRule;
+  if (c?.dial === '1') return copy.phone.usaRule;
+  return copy.validation.phone;
+}
+
+const ALLOWED_KEYS = new Set([
+  'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+]);
+
 /**
- * Country code selector plus a national number box. Pasting "+1 224…" or
- * "+91 90231…" switches the country. Pasted letters are kept visible and
- * rejected, never silently removed.
+ * Country code selector plus a strict numeric-only (0–9) national number box.
+ * - Blocks letters, emojis, punctuation and voice-dictated words immediately.
+ * - Enforces country-specific maximum national digits (e.g. 10 for IN and US).
+ * - Rejects alphanumeric paste without silently turning arbitrary strings into numbers.
  */
 export function PhoneField({
-  label, value, onChange, error, onBlur, copy, suggested,
+  label, value, onChange, error, onBlur, copy, suggested, required = true,
 }: {
   label: string;
   value: PhoneValue;
@@ -36,20 +54,25 @@ export function PhoneField({
   copy: ConsultantCopy;
   /** ISO codes shown first, e.g. the visitor's time-zone country, India and the USA. */
   suggested: string[];
+  required?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listBoxRef = useRef<HTMLDivElement>(null);
-  const country = getCountry(value.country) ?? getCountry('US')!;
 
-  // The list can open below the visible part of the chat: bring it into view.
+  const country = getCountry(value.country) ?? getCountry('US')!;
+  const spec = useMemo(() => getCountryPhoneSpec(country.iso), [country.iso]);
+  const digitsCount = value.number.replace(/\D/g, '').length;
+
   useEffect(() => {
     if (open) listBoxRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [open]);
+
   const check = checkPhone(country.iso, value.number);
 
   const options = useMemo(() => {
@@ -65,6 +88,7 @@ export function PhoneField({
   const suggestedCount = query.trim() ? 0 : new Set(suggested).size;
 
   const choose = (c: Country) => {
+    setBlockedNotice(null);
     onChange({ country: c.iso, number: value.number });
     setOpen(false);
     setQuery('');
@@ -89,34 +113,130 @@ export function PhoneField({
     }
   };
 
-  /** A typed or pasted "+code" moves into the country selector. */
-  const setNumber = (raw: string) => {
-    const detected = /^\s*(\+|00)/.test(raw) ? detectCountry(raw, country.iso) : null;
-    if (detected) onChange({ country: detected.iso, number: detected.rest });
-    else onChange({ country: country.iso, number: raw });
+  const applyInternational = (raw: string): boolean => {
+    const detected = detectCountry(raw, country.iso);
+    if (!detected) return false;
+    const digits = detected.rest.replace(/\D/g, '');
+    const nextCountry = getCountry(detected.iso) ?? country;
+    const nextSpec = getCountryPhoneSpec(nextCountry.iso);
+    if (digits.length > nextSpec.maxDigits) {
+      setBlockedNotice(fill(copy.phone.maxDigits, { max: nextSpec.maxDigits, country: nextCountry.name }));
+      return true;
+    }
+    setBlockedNotice(null);
+    onChange({ country: nextCountry.iso, number: digits });
+    return true;
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || ALLOWED_KEYS.has(e.key)) return;
+    if (e.key.length === 1 && !/^\d$/.test(e.key)) {
+      e.preventDefault();
+      setBlockedNotice(copy.phone.onlyDigits);
+      return;
+    }
+    if (/^\d$/.test(e.key)) {
+      const el = e.currentTarget;
+      const selLen = (el.selectionEnd ?? 0) - (el.selectionStart ?? 0);
+      if (value.number.length - selLen >= spec.maxDigits) {
+        e.preventDefault();
+        setBlockedNotice(fill(copy.phone.maxDigits, { max: spec.maxDigits, country: country.name }));
+      }
+    }
   };
 
   const onBeforeInput = (e: FormEvent<HTMLInputElement>) => {
     const native = e.nativeEvent as InputEvent;
-    if (native.inputType === 'insertText' && native.data && !TYPABLE.test(native.data)) e.preventDefault();
+    const data = native.data;
+    if (!data) return;
+    if (!/^\d+$/.test(data)) {
+      e.preventDefault();
+      setBlockedNotice(copy.phone.onlyDigits);
+      return;
+    }
+    const el = e.currentTarget;
+    const selLen = (el.selectionEnd ?? 0) - (el.selectionStart ?? 0);
+    if (value.number.length - selLen + data.length > spec.maxDigits) {
+      e.preventDefault();
+      setBlockedNotice(fill(copy.phone.maxDigits, { max: spec.maxDigits, country: country.name }));
+    }
   };
 
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text');
-    if (/^\s*(\+|00)/.test(pasted) && detectCountry(pasted, country.iso)) {
-      e.preventDefault();
-      setNumber(pasted.trim());
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').trim();
+    if (!pasted) return;
+    // Reject any pasted value containing letters, emojis or unsupported symbols — never silently strip letters.
+    if (!/^\+?[\d\s().-]+$/.test(pasted)) {
+      setBlockedNotice(copy.phone.onlyDigits);
+      return;
     }
-    // Anything else (including letters) is pasted as-is and validated, never cleaned up silently.
+    if (/^(\+|00)/.test(pasted) && applyInternational(pasted)) return;
+
+    const cleanDigits = pasted.replace(/[\s().-]/g, '');
+    if (!/^\d+$/.test(cleanDigits)) {
+      setBlockedNotice(copy.phone.onlyDigits);
+      return;
+    }
+    const el = e.currentTarget;
+    const start = el.selectionStart ?? value.number.length;
+    const end = el.selectionEnd ?? value.number.length;
+    const merged = value.number.slice(0, start) + cleanDigits + value.number.slice(end);
+    if (merged.length > spec.maxDigits) {
+      setBlockedNotice(fill(copy.phone.maxDigits, { max: spec.maxDigits, country: country.name }));
+      return;
+    }
+    setBlockedNotice(null);
+    onChange({ country: country.iso, number: merged });
   };
 
+  const handleChange = (raw: string) => {
+    if (raw === '') {
+      setBlockedNotice(null);
+      onChange({ country: country.iso, number: '' });
+      return;
+    }
+    // Browser autofill may supply "+91 90231 24162"
+    if (/^\+\d[\d\s().-]+$/.test(raw.trim())) {
+      applyInternational(raw.trim());
+      return;
+    }
+    // Strict controlled guard: rejects mobile IME letters, emojis, and voice-to-text words immediately.
+    if (!/^\d+$/.test(raw)) {
+      setBlockedNotice(copy.phone.onlyDigits);
+      return;
+    }
+    if (raw.length > spec.maxDigits) {
+      setBlockedNotice(fill(copy.phone.maxDigits, { max: spec.maxDigits, country: country.name }));
+      return;
+    }
+    setBlockedNotice(null);
+    onChange({ country: country.iso, number: raw });
+  };
+
+  const specLabel = spec.exactDigits
+    ? fill(copy.phone.exactSpec, { exact: spec.exactDigits })
+    : fill(copy.phone.rangeSpec, { min: spec.minDigits, max: spec.maxDigits });
+  const placeholder = spec.exactDigits
+    ? fill(copy.phone.placeholderExact, { exact: spec.exactDigits })
+    : fill(copy.phone.placeholderRange, { min: spec.minDigits, max: spec.maxDigits });
+
+  const displayError = blockedNotice || error;
   const errorId = `${id}-err`;
   const hintId = `${id}-hint`;
   const listId = `${id}-list`;
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={`${id}-num`} className="text-[11px] font-bold text-[#334155]">{label}</label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={`${id}-num`} className="text-[11px] font-bold text-[#334155]">
+          {label}
+          {required && <span className="ml-0.5 text-rose-500" aria-hidden="true">*</span>}
+        </label>
+        <span className="shrink-0 text-[10px] font-semibold text-[#64748B]">
+          {country.iso} · {specLabel}
+        </span>
+      </div>
       <div className="flex gap-1.5">
         <button
           ref={buttonRef}
@@ -140,21 +260,38 @@ export function PhoneField({
             ref={inputRef}
             id={`${id}-num`}
             type="tel"
-            inputMode="tel"
+            inputMode="numeric"
+            pattern="[0-9]*"
             autoComplete="tel-national"
+            placeholder={placeholder}
             value={value.number}
+            onKeyDown={onKeyDown}
             onBeforeInput={onBeforeInput}
             onPaste={onPaste}
-            onChange={(e) => setNumber(e.target.value)}
-            onBlur={onBlur}
-            maxLength={24}
-            aria-invalid={!!error}
-            aria-describedby={error ? errorId : hintId}
-            className={cx(inputClass, 'pr-8', check.ok && !error && 'border-[#86D35F]')}
+            onChange={(e) => handleChange(e.target.value)}
+            onBlur={() => {
+              setBlockedNotice(null);
+              onBlur?.();
+            }}
+            maxLength={spec.maxDigits}
+            aria-invalid={!!displayError}
+            aria-describedby={displayError ? errorId : hintId}
+            className={cx(
+              inputClass,
+              'pr-14 tabular-nums',
+              check.ok && !displayError && 'border-[#86D35F]',
+            )}
           />
-          {check.ok && !error && (
-            <CheckCircle2 size={15} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#3FA30A]" aria-hidden="true" />
-          )}
+          <span
+            aria-hidden="true"
+            className={cx(
+              'pointer-events-none absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1 text-[10.5px] font-bold tabular-nums',
+              check.ok && !displayError ? 'text-[#2F7A0A]' : 'text-[#64748B]',
+            )}
+          >
+            {digitsCount}/{spec.maxDigits}
+            {check.ok && !displayError && <CheckCircle2 size={13} className="text-[#3FA30A]" />}
+          </span>
         </div>
       </div>
 
@@ -209,8 +346,8 @@ export function PhoneField({
         </div>
       )}
 
-      {error ? (
-        <FieldError id={errorId}>{error}</FieldError>
+      {displayError ? (
+        <FieldError id={errorId}>{displayError}</FieldError>
       ) : check.ok ? (
         <span id={hintId} className="flex items-center gap-1 text-[10.5px] font-semibold text-[#2F7A0A]">
           <CheckCircle2 size={12} aria-hidden="true" />{fill(copy.phone.savedAs, { e164: check.e164 })}

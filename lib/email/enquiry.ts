@@ -55,16 +55,31 @@ export async function sendEnquiryEmails(data: EnquiryEmailData): Promise<Enquiry
         }),
   ]);
 
-  const summary = (r: DeliveryResult) => [r.status, r.transport, r.attempts && `attempts=${r.attempts}`, r.reason].filter(Boolean).join(' ');
-  const log = internalResult.status === 'accepted' ? console.info : console.error;
+  const summary = (r: DeliveryResult) =>
+    [
+      r.status,
+      r.transport,
+      r.id && `id=${r.id}`,
+      r.attempts && `attempts=${r.attempts}`,
+      r.statusCode != null && `http=${r.statusCode}`,
+      r.reason,
+      r.detail && `detail="${r.detail}"`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  const log = internalResult.status === 'accepted' && (customerResult.status === 'accepted' || customerResult.status === 'skipped')
+    ? console.info
+    : console.error;
   log(`[Enquiry email] ${data.reference}`, {
     type: data.kind,
+    sender: internalResult.senderUsed ?? config.sender,
+    internalTo: config.notificationTo,
     internal: summary(internalResult),
     customer: summary(customerResult),
     customerTo: maskContact(customerAddress ?? undefined),
   });
   if (internalResult.status !== 'accepted') {
-    console.error(`[Enquiry email] ${data.reference}: team notification NOT accepted. The enquiry is saved; follow up from the admin panel.`);
+    console.error(`[Enquiry email] ${data.reference}: team notification NOT accepted (${internalResult.reason ?? 'unknown'}${internalResult.detail ? `: ${internalResult.detail}` : ''}). The enquiry is saved; follow up from the admin panel.`);
   }
   return { internal: internalResult, customer: customerResult };
 }

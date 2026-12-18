@@ -133,8 +133,13 @@ const schema = z.discriminatedUnion('type', [
     phone,
     phoneCountry,
     email: optionalEmail,
+    company: optionalCompany,
+    service: optionalText(160),
+    preferredDate,
     preferredTime: optionalText(120),
-    topic: optionalText(300),
+    timezone: optionalText(64),
+    contactMethod: z.enum(CONTACT_METHODS).optional().default('phone'),
+    topic: optionalText(600),
     office: z.enum(['usa', 'india']),
   }),
 ]);
@@ -266,17 +271,26 @@ function toLead(req: ChatRequest, flag: { redacted: boolean }): LeadRow {
           ['Description', clean(req.description, flag)],
         ],
       };
-    case 'callback':
+    case 'callback': {
+      const svc = clean(req.service, flag);
+      const timeSummary = [req.preferredDate || '', clean(req.preferredTime, flag) || '', clean(req.timezone, flag) || ''].filter(Boolean).join(' · ') || 'Any time in business hours';
       return {
-        ...who, company: 'Not given',
-        industry: 'Not specified', service_interest: 'Callback request', budget_range: 'Not applicable',
-        timeline: clean(req.preferredTime, flag) || 'Any time in business hours',
+        ...who,
+        company: clean(req.company, flag) || 'Not given',
+        industry: 'Not specified',
+        service_interest: svc ? `Callback request: ${svc}` : 'Callback request',
+        budget_range: 'Not applicable',
+        timeline: timeSummary,
         details: [
-          ['Preferred time', clean(req.preferredTime, flag) || 'Any time in business hours'],
-          ['Topic', clean(req.topic, flag) || 'Not given'],
+          ...(svc ? [['Interested software / service', svc] as [string, string]] : []),
+          ...(req.preferredDate ? [['Preferred date', req.preferredDate] as [string, string]] : []),
+          ['Preferred time', `${clean(req.preferredTime, flag) || 'Any time in business hours'}${clean(req.timezone, flag) ? ` (${clean(req.timezone, flag)})` : ''}`],
+          ['Preferred communication method', req.contactMethod],
+          ['Additional requirements', clean(req.topic, flag) || 'Not given'],
           ['Preferred office', req.office === 'india' ? 'India Office' : 'USA Headquarters'],
         ],
       };
+    }
   }
 }
 
@@ -288,7 +302,10 @@ const KIND: Record<ChatRequestType, EnquiryEmailData['kind']> = {
   demo: 'demo', consultation: 'consultation', quote: 'quote', support: 'support', callback: 'callback',
 };
 /** Rows already shown as their own fields in the email, so they are not repeated as details. */
-const SHOWN_AS_FIELDS = new Set(['Preferred date', 'Preferred time', 'Software', 'Service', 'Project type', 'Location', 'Goal', 'Description', 'Budget (visitor input)']);
+const SHOWN_AS_FIELDS = new Set([
+  'Preferred date', 'Preferred time', 'Software', 'Service', 'Interested software / service',
+  'Project type', 'Location', 'Goal', 'Description', 'Additional requirements', 'Budget (visitor input)',
+]);
 
 /** The data for the team notification and the customer thank-you; only what the visitor entered. */
 function toEmailData(
@@ -348,7 +365,15 @@ function toEmailData(
     case 'support':
       return { ...base, service: detail('Product / service'), message: detail('Description') };
     case 'callback':
-      return { ...base, preferredTime: clean(req.preferredTime, flag) || undefined };
+      return {
+        ...base,
+        service: clean(req.service, flag) || undefined,
+        requirements: clean(req.topic, flag) || undefined,
+        whatsapp: req.contactMethod === 'whatsapp' ? phoneLabel(req) || undefined : undefined,
+        preferredDate: req.preferredDate || undefined,
+        preferredTime: clean(req.preferredTime, flag) || undefined,
+        timezone: clean(req.timezone, flag) || undefined,
+      };
   }
 }
 

@@ -302,7 +302,7 @@ const COPY = {
       demo: 'Thank You — Your HyperCode Free Demo Request Has Been Received',
       consultation: 'Thank You — Your HyperCode Consultation Request Has Been Received',
       quote: 'Thank You — Your HyperCode Quotation Request Has Been Received',
-      callback: 'Thank You — Your HyperCode Callback Request Has Been Received',
+      callback: 'HyperCode IT — Your Callback Request Has Been Received',
       partnership: 'Thank You — Your HyperCode Partnership Inquiry Has Been Received',
       support: 'Thank You — Your HyperCode Support Request Has Been Received',
       contact: 'Thank You for Contacting HyperCode IT',
@@ -332,10 +332,13 @@ const COPY = {
         closing: 'We look forward to helping you scope and build the right solution for your organization.',
       },
       callback: {
-        thanks: 'Thank you for reaching out to HyperCode IT.',
-        received: () => 'We have received your request for a callback from our team.',
-        review: 'A specialist will review your request and call you back at your preferred time.',
-        closing: 'We look forward to speaking with you soon.',
+        thanks: 'Thank you for contacting HyperCode IT.',
+        received: (what: string) =>
+          what === 'callback request'
+            ? 'We have received your callback request.'
+            : `We have received your callback request regarding ${what}.`,
+        review: 'Our team will contact you using the telephone number and preferred communication details you provided.',
+        closing: 'We look forward to assisting you.',
       },
       partnership: {
         thanks: 'Thank you for contacting HyperCode IT regarding a strategic partnership.',
@@ -400,10 +403,13 @@ const COPY = {
         closing: 'Esperamos ayudarle a construir la solución adecuada para su organización.',
       },
       callback: {
-        thanks: 'Gracias por comunicarse con HyperCode IT.',
-        received: () => 'Hemos recibido su solicitud de llamada.',
-        review: 'Un especialista revisará su solicitud y le devolverá la llamada en el horario indicado.',
-        closing: 'Esperamos hablar con usted pronto.',
+        thanks: 'Gracias por contactar a HyperCode IT.',
+        received: (what: string) =>
+          what === 'solicitud de llamada'
+            ? 'Hemos recibido su solicitud de llamada.'
+            : `Hemos recibido su solicitud de llamada sobre ${what}.`,
+        review: 'Nuestro equipo se pondrá en contacto utilizando el teléfono y el método de comunicación preferido que indicó.',
+        closing: 'Esperamos poder ayudarle muy pronto.',
       },
       partnership: {
         thanks: 'Gracias por contactar a HyperCode IT respecto a una alianza estratégica.',

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight, CalendarCheck, ChevronDown, ChevronUp, Clock, Headset, LayoutGrid, Mail, MapPin, MessageCircle, MessagesSquare, Phone,
+  ArrowRight, CalendarCheck, Check, ChevronDown, ChevronUp, Clock, Copy, Headset, LayoutGrid, Mail, MapPin, MessageCircle, MessagesSquare, Phone,
   Search, LoaderCircle, Bot, Languages, FileText, ExternalLink, Sparkles, Wrench,
 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
@@ -11,11 +11,11 @@ import { GENERAL_CONTACT, OFFICIAL_OFFICES, getOfficeMapsUrl } from '@/lib/offic
 import { CHAT_LANGUAGES, type ChatAction, type ChatLanguageCode, type ChatProductCard, type ChatRecommendation } from '@/lib/chat/shared';
 import { fill, type ConsultantCopy } from './copy';
 import { isIndiaTimezone, useCatalog, type RequestContext } from './data';
-import { CallbackForm } from './forms';
 import { Card, IndiaFlag, Note, UsFlag, btn, btnPrimary, chip, cx, eyebrow, inputClass } from './ui';
 
 const WHATSAPP_HREF = 'https://wa.me/919023124162';
 const WHATSAPP_DISPLAY = '+91 90231 24162';
+const EMAIL_INQUIRY_HREF = `${GENERAL_CONTACT.emailHref}?subject=${encodeURIComponent('HyperCode IT — Business Inquiry')}`;
 
 /* ------------------------------------------------------------ Product card */
 
@@ -170,14 +170,24 @@ export function Suggestions({ items, onPick }: { items: string[]; onPick: (s: st
 /* ---------------------------------------------------------------- Handoff */
 
 export function HandoffCard({
-  copy, ctx, onSchedule,
-}: { copy: ConsultantCopy; ctx: RequestContext; onSchedule: () => void }) {
+  copy, ctx, onSchedule, onCallback,
+}: { copy: ConsultantCopy; ctx: RequestContext; onSchedule: () => void; onCallback: () => void }) {
   const h = copy.handoff;
-  const [callback, setCallback] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
   const indiaFirst = useMemo(isIndiaTimezone, []);
   const offices = indiaFirst ? [...OFFICIAL_OFFICES].reverse() : OFFICIAL_OFFICES;
-  const option = 'flex min-h-10 items-center gap-2 rounded-xl border border-[#DCE7F5] bg-white px-2.5 py-2 text-left text-[11.8px] font-semibold text-[#08162D] hover:border-[#9DBBFF] transition-colors cursor-pointer';
+  const option = 'flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[#DCE7F5] bg-white px-2.5 py-2 text-left text-[11.8px] font-semibold text-[#08162D] hover:border-[#9DBBFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40 transition-colors cursor-pointer';
   const optionIcon = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EEF4FF] text-[#145BFF]';
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(GENERAL_CONTACT.email);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable: email text remains selectable */
+    }
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -193,33 +203,60 @@ export function HandoffCard({
             <span><b className="text-[#08162D]">{h.team}</b> · {h.teamStatus}</span>
           </div>
         </div>
-        <div className="mt-2"><Note tone="warn">{h.noAgent}</Note></div>
-        <div className="mt-2 grid grid-cols-1 gap-1.5 min-[400px]:grid-cols-2">
-          <button type="button" onClick={() => setCallback(true)} aria-expanded={callback} className={cx(option, callback && 'border-[#9DBBFF] bg-[#EEF4FF]')}>
-            <span className={optionIcon}><Phone size={14} aria-hidden="true" /></span>{h.callback}
-          </button>
-          <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={option}>
-            <span className={optionIcon}><MessageCircle size={14} aria-hidden="true" /></span>
-            <span className="min-w-0 leading-tight">
-              <span className="block">{h.whatsapp}</span>
-              <span className="block whitespace-nowrap text-[11px] font-medium text-[#475569]">{WHATSAPP_DISPLAY}</span>
-              <span className="sr-only"> {h.newTab}</span>
-            </span>
-          </a>
-          <a href={GENERAL_CONTACT.emailHref} className={option}>
-            <span className={optionIcon}><Mail size={14} aria-hidden="true" /></span>
-            <span className="min-w-0 leading-tight">
-              <span className="block">{h.email}</span>
-              <span className="block whitespace-nowrap text-[11px] font-medium text-[#475569]">{GENERAL_CONTACT.email}</span>
-            </span>
-          </a>
+        <div className="mt-2">
+          <Note tone="info" icon={<Sparkles size={14} aria-hidden="true" />}>{h.connectNote}</Note>
+        </div>
+        <div className="mt-2.5 flex flex-col gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 min-[400px]:grid-cols-2">
+            <button type="button" onClick={onCallback} data-handoff-callback="true" className={option}>
+              <span className={optionIcon}><Phone size={14} aria-hidden="true" /></span>
+              <span className="min-w-0 leading-tight">
+                <span className="block">{h.callback}</span>
+                <span className="block truncate text-[10.8px] font-medium text-[#475569]">{h.callbackSub}</span>
+              </span>
+            </button>
+            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={option}>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E9F9EF] text-[#128C4A]"><MessageCircle size={14} aria-hidden="true" /></span>
+              <span className="min-w-0 leading-tight">
+                <span className="block">{h.whatsapp}</span>
+                <span className="block truncate text-[10.8px] font-medium text-[#475569]">{WHATSAPP_DISPLAY}</span>
+                <span className="sr-only"> {h.newTab}</span>
+              </span>
+            </a>
+          </div>
+
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#DCE7F5] bg-white pr-2 transition-colors hover:border-[#9DBBFF]">
+            <a
+              href={EMAIL_INQUIRY_HREF}
+              data-handoff-email="true"
+              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[11.8px] font-semibold text-[#08162D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40"
+            >
+              <span className={optionIcon}><Mail size={14} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block">{h.email}</span>
+                <span className="block break-all text-[11.3px] font-bold text-[#145BFF]">{GENERAL_CONTACT.email}</span>
+              </span>
+            </a>
+            <button
+              type="button"
+              onClick={copyEmail}
+              aria-label={`${h.copyEmail}: ${GENERAL_CONTACT.email}`}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[#C9DAFF] bg-[#F5F8FF] px-2 text-[10.8px] font-bold text-[#145BFF] hover:bg-[#E7F0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145BFF]/40 cursor-pointer"
+            >
+              {emailCopied ? <Check size={12} className="text-[#2F7A0A]" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+              <span aria-live="polite">{emailCopied ? h.emailCopied : h.copyEmail}</span>
+            </button>
+          </div>
+
           <button type="button" onClick={onSchedule} className={option}>
-            <span className={optionIcon}><CalendarCheck size={14} aria-hidden="true" /></span>{h.schedule}
+            <span className={optionIcon}><CalendarCheck size={14} aria-hidden="true" /></span>
+            <span className="min-w-0 leading-tight">
+              <span className="block">{h.schedule}</span>
+              <span className="block truncate text-[10.8px] font-medium text-[#475569]">{h.scheduleSub}</span>
+            </span>
           </button>
         </div>
       </Card>
-
-      {callback && <CallbackForm copy={copy} ctx={ctx} />}
 
       <div className="flex flex-col gap-1.5">
         {offices.map((o, i) => (
