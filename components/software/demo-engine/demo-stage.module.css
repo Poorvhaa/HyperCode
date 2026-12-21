@@ -41,10 +41,11 @@
   50% { transform: rotateY(-1.8deg) rotateX(0.6deg) translate3d(0, -4px, 0); }
 }
 
-.stage[data-paused='true'] *,
 .stage[data-paused='true'] .laptopWrap,
-.stage[data-paused='true'] *::before,
-.stage[data-paused='true'] *::after {
+.stage[data-paused='true'] .livePulse,
+.stage[data-paused='true'] .flowLine,
+.stage[data-paused='true'] .wfArrowDash,
+.stage[data-paused='true'] .caret {
   animation-play-state: paused !important;
 }
 
