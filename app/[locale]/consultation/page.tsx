@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { ConsultationForm } from '@/components/consultation-form';
+import { ConsultationSoftwarePreview } from '@/components/software/demo-engine/ConsultationSoftwarePreview';
 import { ShieldCheck, BarChart4, Users2, FileCode2 } from 'lucide-react';
 import { buildAlternates, localeUrl } from '@/lib/site-url';
 
@@ -124,6 +125,9 @@ export default async function ConsultationPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {/* Software Concept Preview (only rendered when navigated via ?solution=<id> from Software menu) */}
+      <ConsultationSoftwarePreview />
 
       {/* Consultation Layout Section */}
       <section className="py-24 bg-white">

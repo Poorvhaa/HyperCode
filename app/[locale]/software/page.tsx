@@ -22,7 +22,7 @@ import { SoftwareIcon } from '@/components/software/software-icon';
 import { CATEGORY_THEME } from '@/components/software/category-theme';
 import { CapabilitiesSection } from '@/components/software/capabilities-section';
 import { TechnologyTrustSection } from '@/components/software/technology-trust-section';
-import { HeroSoftwareEcosystem } from '@/components/software/hero-software-ecosystem';
+import { SoftwareDemoStage } from '@/components/software/demo-engine/SoftwareDemoStage';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -99,8 +99,13 @@ export default async function SoftwareHubPage({ params }: Props) {
                 ))}
               </ul>
             </div>
-            <div className="hidden lg:block">
-              <HeroSoftwareEcosystem className="max-w-[560px]" />
+            <div className="min-w-0">
+              <SoftwareDemoStage
+                demoId="__hub__"
+                surface="dark"
+                label="HyperCode Software Ecosystem live interactive demonstration"
+                className="lg:ml-auto lg:max-w-[660px]"
+              />
             </div>
           </div>
         </div>

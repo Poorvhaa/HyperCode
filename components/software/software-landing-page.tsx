@@ -15,7 +15,9 @@ import {
 import type { SoftwareCapability, SoftwareCategory, SoftwareDetail, SoftwareProduct } from '@/lib/software/types';
 import type { Crumb } from '@/lib/software/seo';
 import { SoftwareBreadcrumbs } from './software-breadcrumbs';
-import { DashboardMock } from './dashboard-mock';
+import { SoftwareDemoStage } from './demo-engine/SoftwareDemoStage';
+import { AnimatedWorkflowSection } from './demo-engine/AnimatedWorkflowSection';
+import { SoftwareTourInteractive } from './demo-engine/SoftwareTourInteractive';
 import { SoftwareIcon } from './software-icon';
 import { SoftwareProductCard } from './software-product-card';
 import { DemoRequestForm } from './demo-request-form';
@@ -89,6 +91,7 @@ export function SoftwareLandingPage({
 }: SoftwareLandingPageProps) {
   const theme = CATEGORY_THEME[category.id];
   const isPms = variant === 'pms';
+  const demoSlug = product?.slug ?? category.slug;
   const caps = publicCapabilities(capabilities);
   const integrations = detail.integrations.filter((i) => i.status !== 'planned');
   const related = resolveRelated(detail.related);
@@ -169,7 +172,12 @@ export function SoftwareLandingPage({
               </div>
             </div>
             <div className="min-w-0">
-              <DashboardMock mock={detail.mock} category={category.id} label={visualLabel} className="lg:ml-auto lg:max-w-[620px]" />
+              <SoftwareDemoStage
+                demoId={demoSlug}
+                surface="dark"
+                label={visualLabel}
+                className="lg:ml-auto lg:max-w-[660px]"
+              />
             </div>
           </div>
         </div>
@@ -300,20 +308,13 @@ export function SoftwareLandingPage({
             eyebrow="Workflow"
             title={isPms ? 'From registration to follow-up' : 'How the workflow fits together'}
           />
-          <ol className={cn('mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2', detail.workflow.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5')}>
-            {detail.workflow.map((step, i) => (
-              <li key={step.title} className="relative rounded-2xl border border-slate-200 bg-[#FBFCFE] p-5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: theme.gradient }}>
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 text-base font-semibold leading-snug text-slate-900">{step.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{step.text}</p>
-                {i < detail.workflow.length - 1 && (
-                  <ArrowRight size={16} aria-hidden="true" className="absolute -right-3 top-7 hidden text-slate-300 lg:block" />
-                )}
-              </li>
-            ))}
-          </ol>
+          <AnimatedWorkflowSection
+            steps={detail.workflow}
+            accent={theme.accent}
+            accent2={theme.accent2}
+            gradient={theme.gradient}
+            demoId={demoSlug}
+          />
         </div>
       </section>
 
@@ -353,23 +354,12 @@ export function SoftwareLandingPage({
               ))}
             </div>
           ) : (
-            <div className="mt-10 grid items-center gap-8 lg:grid-cols-[1.3fr_0.7fr]">
-              <DashboardMock mock={detail.mock} category={category.id} label={visualLabel} />
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Screens in this concept</h3>
-                <ul className="mt-4 space-y-2.5">
-                  {detail.mock.modules.map((m) => (
-                    <li key={m} className="flex items-center gap-2.5 text-[0.9375rem] font-medium text-slate-700">
-                      <span className="h-2 w-2 rounded-full" style={{ background: theme.accent }} aria-hidden="true" />
-                      {m}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-5 text-[0.8125rem] leading-relaxed text-slate-500">
-                  Concept illustration, not a screenshot of a live customer system. Figures and names are fictional sample data.
-                </p>
-              </div>
-            </div>
+            <SoftwareTourInteractive
+              demoId={demoSlug}
+              modules={detail.mock.modules}
+              accent={theme.accent}
+              label={visualLabel}
+            />
           )}
         </div>
       </section>
