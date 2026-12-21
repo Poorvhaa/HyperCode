@@ -20,6 +20,8 @@ interface HeroBannerProps {
   breadcrumbs?: Breadcrumb[];
   ctaButtons?: React.ReactNode;
   isCompact?: boolean;
+  /** Full-size type, but the banner is only as tall as its text instead of a fixed height. */
+  fitContent?: boolean;
 }
 
 export function HeroBanner({
@@ -32,7 +34,8 @@ export function HeroBanner({
   subtitle,
   breadcrumbs,
   ctaButtons,
-  isCompact = false
+  isCompact = false,
+  fitContent = false
 }: HeroBannerProps) {
   // Compute top, middle, and bottom opacity levels for the gradient overlay matching the 45-60% requirement
   const topOpacity = Math.min(overlayOpacity + 0.08, 0.60);
@@ -43,6 +46,8 @@ export function HeroBanner({
     <section className={
       isCompact 
         ? "relative w-full overflow-hidden bg-[#F8FAFC] border-b border-slate-200 bg-dot-pattern text-left pt-[104px] pb-[24px] sm:pt-[112px] sm:pb-[32px] lg:pt-[152px] lg:pb-[32px]" 
+        : fitContent
+        ? "relative w-full overflow-hidden bg-[#F8FAFC] border-b border-slate-200 bg-dot-pattern text-left pt-[104px] pb-10 sm:pt-[120px] sm:pb-12 lg:pt-[136px] lg:pb-14"
         : "relative w-full h-[480px] sm:h-[520px] lg:h-[560px] flex items-center overflow-hidden bg-[#F8FAFC] border-b border-slate-200 bg-dot-pattern text-left"
     }>
       {/* Background Image Container with Slow Zoom */}
@@ -71,7 +76,7 @@ export function HeroBanner({
         />
       </div>
 
-      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-20 ${isCompact ? '' : 'pt-12'}`}>
+      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-20 ${isCompact || fitContent ? '' : 'pt-12'}`}>
         <div className={ctaButtons ? "flex flex-col md:flex-row md:items-center md:justify-between gap-8" : "w-full"}>
           
           {/* Content Block */}

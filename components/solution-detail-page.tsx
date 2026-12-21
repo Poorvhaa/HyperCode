@@ -132,6 +132,7 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
 
       {/* 1. Premium Hero Section */}
       <HeroBanner
+        fitContent
         bgImage={activeTrans.heroImage}
         bgImageAlt={activeTrans.heroImageAlt}
         categoryLabel={activeTrans.categoryLabel}
@@ -146,11 +147,11 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
       />
 
       {/* 2. Service Overview Section */}
-      <section className="section-padding bg-white border-b border-slate-200 relative overflow-hidden">
+      <section className="section-padding pt-10 md:pt-12 lg:pt-16 bg-white border-b border-slate-200 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
             {/* Text details on left */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 self-start space-y-6">
               <span className="text-eyebrow text-royal-blue block">
                 {isEs ? 'Resumen del Servicio' : 'Service Overview'}
               </span>
