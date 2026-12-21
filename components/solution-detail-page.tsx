@@ -10,6 +10,7 @@ import { HeroBanner } from '@/components/hero-banner';
 import { BrandButton } from '@/components/brand-button';
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
+import { hasServiceDemo, ServicePagePreview } from '@/components/service-demos/service-preview';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle,
@@ -163,14 +164,18 @@ export function SolutionDetailPage({ locale, pageKey }: SolutionDetailPageProps)
             </div>
             {/* Context mock/image on right */}
             <div className="lg:col-span-5 relative w-full aspect-[4/3] rounded-[24px] overflow-hidden border border-slate-200 shadow-2xl group">
-              <Image
-                src={activeTrans.heroImage}
-                alt={activeTrans.heroImageAlt || activeTrans.overviewTitle}
-                fill
-                priority
-                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
+              {hasServiceDemo(pageKey) ? (
+                <ServicePagePreview slug={pageKey} locale={locale} label={isEs ? `Ejemplo animado de interfaz: ${activeTrans.title}` : `Animated interface example: ${activeTrans.title}`} />
+              ) : (
+                <Image
+                  src={activeTrans.heroImage}
+                  alt={activeTrans.heroImageAlt || activeTrans.overviewTitle}
+                  fill
+                  priority
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+                  className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                />
+              )}
             </div>
           </div>
         </div>

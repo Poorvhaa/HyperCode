@@ -25,6 +25,7 @@ import {
 import { solutionMenu, solutionMenuColumns, type MenuService } from '@/lib/navigation-links';
 import { SoftwareMegaMenuPanel, MobileSoftwareAccordion } from '@/components/software/software-mega-menu';
 import { captureUtmParams } from '@/lib/software/utm';
+import { MenuServicePreview } from '@/components/service-demos/service-preview';
 
 /** Sidebar highlights + in-list tags — slugs from solutionMenuColumns only */
 const MEGA_MENU_FEATURED_SLUGS = ['ai-consulting', 'custom-software-development', 'cloud-migration'] as const;
@@ -549,6 +550,7 @@ export function Navigation() {
                                           <Link
                                             role="menuitem"
                                             href={href}
+                                            data-service={service.slug}
                                             onClick={() => setIsSolutionsOpen(false)}
                                             aria-current={active ? 'page' : undefined}
                                             className={`group -mx-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-[0.3125rem] text-[0.875rem] font-medium leading-snug transition-[color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-1 ${
@@ -601,6 +603,7 @@ export function Navigation() {
                                 <Link
                                   role="menuitem"
                                   href={href}
+                                  data-service={service.slug}
                                   onClick={() => setIsSolutionsOpen(false)}
                                   aria-current={active ? 'page' : undefined}
                                   className={`block rounded px-1.5 py-1 text-[0.8125rem] font-medium leading-snug transition-[color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-1 ${
@@ -629,6 +632,11 @@ export function Navigation() {
                           className="transition-transform duration-150 group-hover:translate-x-0.5"
                         />
                       </Link>
+
+                      <MenuServicePreview
+                        initial={(solutionMenu.flatMap((c) => c.services).find((s) => isServiceLinkActive(pathname, s)) ?? megaMenuFeaturedServices[0]).slug}
+                        locale={locale}
+                      />
                     </aside>
                   </div>
                 </motion.div>
