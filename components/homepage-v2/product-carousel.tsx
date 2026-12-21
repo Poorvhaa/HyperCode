@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '@/i18n/routing';
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import s from './home-v2.module.css';
-import { ProductArt } from './screens';
+import { ProductDemo } from './product-demos';
 import type { HomeContent, ShowcaseProductCopy } from './content';
 
 export interface ShowcaseProduct extends ShowcaseProductCopy {
@@ -125,7 +125,7 @@ export function ProductCarousel({ products, labels, start = 0 }: { products: Sho
                 <div className="flex h-6 items-center gap-1.5 bg-white/70 px-3" aria-hidden="true">
                   <i className="size-2 rounded-full bg-[#ff5f57]" /><i className="size-2 rounded-full bg-[#febc2e]" /><i className="size-2 rounded-full bg-[#28c840]" />
                 </div>
-                <div className="relative aspect-[16/7.4]"><ProductArt visual={p.visual} /></div>
+                <div className="relative aspect-[16/7.4]"><ProductDemo visual={p.visual} active={i === active && !reduced} running={onScreen && tabVisible} /></div>
                 <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[0.6rem] font-semibold text-slate-600">{labels.illustrative}</span>
               </div>
               <div className="flex flex-1 flex-col px-6 pb-6 pt-2">

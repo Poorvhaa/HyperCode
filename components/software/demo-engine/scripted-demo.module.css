@@ -1,0 +1,45 @@
+/* Cursor, press and ripple match demo-stage.module.css; kept separate so small previews do not load the full stage. */
+.root { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; }
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 35;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.62s cubic-bezier(0.25, 0.8, 0.25, 1);
+  animation: cursorIn 0.25s ease-out;
+}
+.pointer {
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  width: clamp(15px, 3.8cqw, 20px);
+  height: clamp(15px, 3.8cqw, 20px);
+  filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.42));
+}
+.press { transform-origin: 20% 15%; animation: press 0.3s ease-out; }
+.ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2.5px solid #25b5ff;
+  background: rgba(37, 181, 255, 0.18);
+  animation: ripple 0.55s ease-out forwards;
+}
+.root[data-paused='true'] :is(.press, .ripple) { animation-play-state: paused; }
+
+@keyframes cursorIn { from { opacity: 0; } }
+@keyframes press { 40% { transform: scale(0.8); } }
+@keyframes ripple {
+  from { transform: translate(-50%, -50%) scale(0.35); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor { display: none; }
+  .root :global(*) { transition: none !important; animation: none !important; }
+}

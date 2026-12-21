@@ -1,0 +1,127 @@
+/* Product carousel previews. Sizes use cqw (width of the preview window), so desktop and mobile share one layout. */
+.frame {
+  --gap: clamp(3px, 1.3cqw, 7px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: var(--gap);
+  /* The bottom strip is kept clear for the "Illustrative interface" label. */
+  padding: clamp(6px, 2cqw, 11px) clamp(6px, 2cqw, 11px) 28px;
+  font-size: clamp(6.5px, 1.6cqw, 8.5px);
+  line-height: 1.25;
+  color: #64748b;
+  user-select: none;
+}
+.frame b { font-weight: 700; color: #1e293b; }
+.frame :is(b, span) { white-space: nowrap; }
+.box { min-width: 0; min-height: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+.split { display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+.split > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.thumb { display: block; border-radius: 4px; background: linear-gradient(135deg, #dbe7ff, #eaf8ec); }
+
+/* Hover feedback waits until the cursor is nearly there. */
+.tile, .navItem, .slot, .row, .kpi, .bar, .deal, .btn { outline: 1.5px solid transparent; transition: background-color 0.25s ease, color 0.25s ease, outline-color 0.2s ease, box-shadow 0.25s ease, opacity 0.25s ease; }
+:is(.tile, .navItem, .slot, .row, .kpi, .bar, .deal, .btn)[data-hot] { outline-color: rgba(37, 181, 255, 0.75); transition-delay: 0s, 0s, 0.42s, 0s, 0s; }
+.pop { animation: pop 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.97); } }
+
+.btn { display: block; border-radius: 4px; padding: 0.35em 0.7em; background: #0a1f6b; color: #fff; font-weight: 700; text-align: center; }
+.btnDone { background: #15803d; }
+.tag { justify-self: end; border-radius: 99px; padding: 0.1em 0.7em; background: #e8f0ff; color: #145bff; font-weight: 600; transition: background-color 0.25s ease, color 0.25s ease; }
+.tagGreen { background: #dcfce7; color: #15803d; }
+.toast {
+  position: absolute;
+  left: clamp(6px, 2cqw, 11px);
+  bottom: 6px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 42%;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: #071a3a;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: pop 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.toast i { width: 5px; height: 5px; flex: none; border-radius: 99px; background: #2dbd3e; }
+.popover {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  border: 1px solid #dbe3f0;
+  border-radius: 7px;
+  padding: 0.8em;
+  background: #fff;
+  box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.35);
+  animation: pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Retail */
+.retail { grid-template-columns: 1.7fr 1fr; }
+.tiles { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: var(--gap); min-height: 0; }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: clamp(2px, 0.9cqw, 5px); }
+.tile .thumb { flex: 1; min-height: 0; }
+.tileOn { background: #e8f0ff; box-shadow: inset 0 0 0 1px rgba(20, 91, 255, 0.45); }
+.cart { display: flex; flex-direction: column; gap: clamp(1px, 0.8cqw, 4px); padding: clamp(4px, 1.4cqw, 8px); }
+.cartTotal { margin-top: auto; }
+
+/* Healthcare */
+.health { grid-template-columns: 0.72fr 2fr; }
+.nav { display: flex; flex-direction: column; gap: clamp(2px, 0.9cqw, 5px); padding: clamp(3px, 1.2cqw, 7px); }
+.navItem { overflow: hidden; border-radius: 4px; padding: 0.4em 0.6em; font-weight: 600; text-overflow: ellipsis; }
+.navOn { background: #e6fbf7; color: #0b7a6b; }
+.pane { position: relative; padding: clamp(3px, 1.2cqw, 7px); }
+.calendar { display: grid; height: 100%; grid-template: repeat(3, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: clamp(2px, 0.8cqw, 4px); }
+.slot { display: grid; place-items: center; border-radius: 4px; background: #f1f5f9; color: #fff; font-weight: 700; }
+.slotTeal { background: #0f8f80; }
+.slotBlue { background: #3b74f5; }
+.slotOpen { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #0f8f80; }
+.slotDone { background: #15803d; }
+.healthPopover { left: 44%; top: 26%; min-width: 34%; }
+.rows { display: grid; height: 100%; grid-auto-rows: minmax(0, 1fr); gap: clamp(1px, 0.6cqw, 3px); }
+.row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.8em; border-radius: 4px; padding: 0 0.7em; background: #f8fafc; }
+.rowOn { background: #e0edff; box-shadow: inset 2px 0 0 #145bff; }
+.avatar { width: 1.5em; height: 1.5em; border-radius: 99px; background: linear-gradient(135deg, #99e6da, #bcd0ff); }
+
+/* Manufacturing + warehouse */
+.stacked { grid-template-rows: auto minmax(0, 1fr); }
+.thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.kpi { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: clamp(4px, 1.3cqw, 7px) clamp(5px, 1.5cqw, 8px); }
+.kpiOn { background: #e8f0ff; box-shadow: inset 0 -2px 0 #145bff; }
+.meter { flex: 0 1 40%; height: 5px; overflow: hidden; border-radius: 99px; background: #e2e8f0; }
+.meter i { display: block; height: 100%; background: #2dbd3e; transform-origin: left; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.gantt { display: grid; grid-auto-rows: minmax(0, 1fr); padding: clamp(3px, 1.2cqw, 7px); }
+.lane { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 2.8em; align-items: center; gap: 0.6em; border-radius: 4px; padding: 0 0.4em; transition: opacity 0.3s ease, background-color 0.3s ease; }
+.lane > b { text-align: right; font-variant-numeric: tabular-nums; }
+.laneDim { opacity: 0.45; }
+.laneOn { background: #eef4ff; }
+.laneTrack { position: relative; height: clamp(7px, 2.2cqw, 12px); border-radius: 4px; background: #f1f5f9; }
+.bar { position: absolute; top: 0; bottom: 0; overflow: hidden; border-radius: 4px; background: #bcd0ff; }
+.bar i { display: block; height: 100%; background: #3b74f5; transform-origin: left; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.barAmber { background: #fde3b0; }
+.barAmber i { background: #f59e0b; }
+.sku { font-variant-numeric: tabular-nums; }
+
+/* Real estate */
+.board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.column { display: flex; flex-direction: column; gap: clamp(2px, 0.9cqw, 5px); min-width: 0; min-height: 0; border-radius: 6px; padding: clamp(3px, 1cqw, 6px); background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.5px transparent; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
+.columnDrop { background: #e0edff; box-shadow: inset 0 0 0 1.5px rgba(20, 91, 255, 0.5); }
+.count { flex: none; border-radius: 99px; padding: 0 0.6em; background: #e2e8f0; color: #334155; font-weight: 700; }
+.deal { height: clamp(24px, 9.6cqw, 50px); flex: none; display: flex; flex-direction: column; gap: 2px; padding: clamp(2px, 0.9cqw, 5px); }
+.deal .thumb { flex: 1; min-height: 0; background: linear-gradient(135deg, #e0e7ff, #fdeeb8); }
+.deal b { overflow: hidden; text-overflow: ellipsis; }
+.dealGhost { opacity: 0.3; }
+.dealOpen { box-shadow: 0 0 0 1.5px #145bff; }
+.dealClosed { background: #dcfce7; }
+.dealCarried { position: absolute; width: 21cqw; font-size: clamp(6.5px, 1.6cqw, 8.5px); line-height: 1.25; color: #1e293b; background: #fff; transform: translate(-50%, -50%) rotate(-3deg); box-shadow: 0 12px 22px -8px rgba(15, 23, 42, 0.5); }
+.dealCarried b { font-weight: 700; white-space: nowrap; }
+.estatePopover { left: 27%; top: 30%; min-width: 24%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .frame :global(*) { transition: none !important; animation: none !important; }
+}

@@ -1,8 +1,7 @@
 import s from './home-v2.module.css';
-import type { HomeContent, ShowcaseProductCopy } from './content';
+import type { HomeContent } from './content';
 
 type Dash = HomeContent['dashboard'];
-type ProductVisual = ShowcaseProductCopy['visual'];
 
 /* Code-rendered interface illustrations. Not screenshots of shipping software:
    every instance is labelled "Illustrative interface · sample data". */
@@ -138,99 +137,6 @@ export function PhoneApp({ p }: { p: Dash['phone'] }) {
           <div className={s.appRow}><span>{p.salesSummary}</span><b style={{ color: '#5fe06f' }}>{p.ready}</b></div>
           <div className={s.appRow}><span>{p.valuation}</span><b style={{ color: '#5fe06f' }}>{p.ready}</b></div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** Small product illustrations for the software carousel (CSS only). */
-export function ProductArt({ visual }: { visual: ProductVisual }) {
-  const frame = 'absolute inset-0 grid gap-2 p-3';
-  const box = 'rounded-md bg-white/90 shadow-sm';
-  if (visual === 'retail') {
-    return (
-      <div className={`${frame} grid-cols-[1.6fr_1fr]`} aria-hidden="true">
-        <div className="grid grid-cols-3 gap-2">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className={`${box} flex flex-col justify-end p-1.5`}>
-              <div className="h-5 rounded bg-gradient-to-br from-[#dbe7ff] to-[#eaf8ec]" />
-              <div className="mt-1 h-1 w-2/3 rounded bg-slate-300" />
-            </div>
-          ))}
-        </div>
-        <div className={`${box} flex flex-col gap-1.5 p-2`}>
-          <div className="text-[9px] font-bold text-slate-700">Cart</div>
-          {[70, 52, 64].map((w, i) => <div key={i} className="h-1.5 rounded bg-slate-200" style={{ width: `${w}%` }} />)}
-          <div className="mt-auto flex items-center justify-between rounded bg-[#0a1f6b] px-1.5 py-1 text-[8px] font-semibold text-white"><span>Total</span><span>$84.00</span></div>
-          <div className="flex h-4 items-end gap-[2px]">{Array.from({ length: 16 }).map((_, i) => <i key={i} className="block h-full bg-slate-700" style={{ width: i % 3 === 0 ? 2 : 1 }} />)}</div>
-        </div>
-      </div>
-    );
-  }
-  if (visual === 'healthcare') {
-    return (
-      <div className={`${frame} grid-cols-[0.7fr_2fr]`} aria-hidden="true">
-        <div className={`${box} flex flex-col gap-1.5 p-2`}>
-          {['Front desk', 'Calendar', 'Patients', 'Billing'].map((t, i) => (
-            <div key={t} className={`rounded px-1.5 py-1 text-[8px] font-semibold ${i === 1 ? 'bg-[#e6fbf7] text-[#0b7a6b]' : 'text-slate-500'}`}>{t}</div>
-          ))}
-        </div>
-        <div className={`${box} grid grid-cols-5 gap-1 p-2`}>
-          {Array.from({ length: 20 }).map((_, i) => (
-            <div key={i} className={`h-5 rounded ${[1, 7, 8, 12, 18].includes(i) ? 'bg-[#14b8a6]/80' : [3, 14].includes(i) ? 'bg-[#145bff]/70' : 'bg-slate-100'}`} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (visual === 'manufacturing') {
-    return (
-      <div className={`${frame} grid-rows-[auto_1fr]`} aria-hidden="true">
-        <div className="grid grid-cols-3 gap-2">
-          {['Work orders', 'Output', 'Purchases'].map((t) => (
-            <div key={t} className={`${box} p-1.5`}><div className="text-[7px] uppercase tracking-wide text-slate-500">{t}</div><div className="mt-0.5 h-2 w-1/2 rounded bg-[#0a1f6b]/80" /></div>
-          ))}
-        </div>
-        <div className={`${box} flex flex-col justify-center gap-1.5 p-2`}>
-          {[[0, 45], [20, 55], [35, 40], [10, 70], [55, 35]].map(([l, w], i) => (
-            <div key={i} className="relative h-2.5 rounded bg-slate-100">
-              <div className={`absolute inset-y-0 rounded ${i % 2 ? 'bg-[#f59e0b]/80' : 'bg-[#145bff]/75'}`} style={{ left: `${l}%`, width: `${w}%` }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (visual === 'realestate') {
-    return (
-      <div className={`${frame} grid-cols-4`} aria-hidden="true">
-        {['Leads', 'Site visits', 'Offers', 'Closed'].map((t, c) => (
-          <div key={t} className="flex flex-col gap-1.5 rounded-md bg-white/60 p-1.5">
-            <div className="text-[7.5px] font-bold uppercase tracking-wide text-slate-600">{t}</div>
-            {Array.from({ length: 3 - (c === 3 ? 1 : 0) }).map((_, i) => (
-              <div key={i} className={`${box} p-1`}>
-                <div className="h-4 rounded bg-gradient-to-br from-[#e0e7ff] to-[#fde68a]/60" />
-                <div className="mt-1 h-1 w-3/4 rounded bg-slate-300" />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className={`${frame} grid-rows-[auto_1fr]`} aria-hidden="true">
-      <div className="flex gap-2">
-        {['Inbound', 'Picking', 'Dispatch'].map((t, i) => (
-          <div key={t} className={`${box} flex-1 p-1.5`}><div className="text-[7px] uppercase tracking-wide text-slate-500">{t}</div><div className="mt-0.5 h-2 rounded bg-[#2dbd3e]/70" style={{ width: `${40 + i * 18}%` }} /></div>
-        ))}
-      </div>
-      <div className={`${box} flex flex-col gap-1 p-2`}>
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="grid grid-cols-[1fr_2fr_1fr] gap-2">
-            <div className="h-1.5 rounded bg-slate-300" /><div className="h-1.5 rounded bg-slate-200" /><div className="h-1.5 rounded bg-[#145bff]/50" />
-          </div>
-        ))}
       </div>
     </div>
   );
