@@ -1,3 +1,5 @@
+import type { PortfolioCategoryId, PortfolioNavCategory } from '@/lib/software/portfolio/types';
+
 export type MenuService = {
   slug: string;
   href?: string;
@@ -106,3 +108,18 @@ export const footerServicesList: FooterServiceLink[] = [
   { labelKey: 'itStaffingConsulting', href: '/solutions#talent-solutions' },
   { labelKey: 'cybersecurity', href: '/solutions#cybersecurity' },
 ];
+
+/** Software categories shown in the footer, in display order. Names and routes come from the software catalog. */
+export const footerSoftwareCategoryIds: PortfolioCategoryId[] = [
+  'retail',
+  'manufacturing',
+  'healthcare',
+  'distribution',
+  'real-estate',
+  'hospitality',
+];
+
+/** Category page when one exists, else the category's featured solution, else its first solution. */
+export function getFooterSoftwareHref(category: PortfolioNavCategory): string | undefined {
+  return category.href ?? category.featured?.href ?? category.items[0]?.href;
+}
