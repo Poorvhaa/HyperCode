@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
 import { usePathname } from '@/i18n/routing';
-import { MessageCircle, Sparkles, X } from 'lucide-react';
+import { MessageSquareText, Sparkles, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { getCopy } from './ai-consultant/copy';
 import { useCookieConsent } from '@/hooks/useCookieConsent';
@@ -35,22 +35,10 @@ function writeSession(key: string): void {
   }
 }
 
-/** The official logo in its white tile, with the green availability dot. */
-function LogoTile({ size, tile, logo }: { size: string; tile: string; logo: number }) {
-  return (
-    <span className={`relative flex shrink-0 items-center justify-center bg-white shadow-[0_6px_14px_-6px_rgba(0,0,0,.35)] ${size}`}>
-      <span className={`flex items-center justify-center bg-white ${tile}`}>
-        <Image src="/hypercodeit.logo.webp" alt="" width={logo} height={logo} className="object-contain" style={{ width: logo, height: logo }} />
-      </span>
-      <span aria-hidden="true" className="absolute -right-[3px] -top-[3px] h-3.5 w-3.5 rounded-full border-2 border-white bg-[#6EE03A]" />
-    </span>
-  );
-}
-
 /**
- * Floating launcher for the HyperCode AI Business Consultant: a labelled pill
- * ("Ask HyperCode AI"), a compact pill on phones, and the logo tile alone over
- * the homepage hero or after the visitor dismisses the tip.
+ * Floating launcher for the HyperCode AI Business Consultant: a white bar with
+ * the logo, title and chat icon, or the logo tile alone after the visitor
+ * dismisses the tip.
  */
 export default function AIConsultant() {
   const locale = useLocale();
@@ -92,7 +80,6 @@ export default function AIConsultant() {
   }, [isHomepage, pathname]);
 
   const isHeroMode = isHomepage && !pastHero && !isOpen;
-  const compact = isHeroMode || collapsed;
 
   // One tip per browser session, never over the homepage hero and never once the chat was opened.
   useEffect(() => {
@@ -134,7 +121,7 @@ export default function AIConsultant() {
       {!isOpen && (
         <div className="pointer-events-auto fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-4 flex flex-col items-end gap-2.5 sm:bottom-7 sm:right-6">
           <WhatsAppButton />
-          {showTip && !compact && !cookieNotice && (
+          {showTip && !isHeroMode && !collapsed && !cookieNotice && (
             <div
               role="status"
               className="relative max-w-[250px] rounded-2xl border border-[#DCE7F5] bg-white py-2.5 pl-3 pr-8 text-[12.5px] leading-[1.45] text-[#334155] shadow-[0_14px_30px_-14px_rgba(10,31,107,.45)] sm:max-w-[268px]"
@@ -164,7 +151,7 @@ export default function AIConsultant() {
             aria-expanded={isOpen}
             className={`relative cursor-pointer border-none ${FOCUS} ${lift}`}
           >
-            {compact ? (
+            {collapsed ? (
               <span className={`relative flex h-[60px] w-[60px] items-center justify-center rounded-[19px] shadow-[0_14px_30px_-10px_rgba(10,31,107,.7)] ${NAVY}`}>
                 <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-white">
                   <Image src="/hypercodeit.logo.webp" alt="" width={38} height={38} className="object-contain" style={{ width: 38, height: 38 }} />
@@ -175,27 +162,22 @@ export default function AIConsultant() {
                 </span>
               </span>
             ) : (
-              <span
-                className={`relative flex items-center rounded-full text-white shadow-[0_18px_36px_-14px_rgba(10,31,107,.75),inset_0_0_0_1px_rgba(255,255,255,.14)] ${NAVY} h-[50px] gap-[9px] pl-[5px] pr-3.5 sm:h-[62px] sm:gap-[11px] sm:pl-[7px] sm:pr-4`}
-              >
-                <span className="sm:hidden"><LogoTile size="h-10 w-10 rounded-[13px]" tile="h-9 w-9 rounded-[11px]" logo={28} /></span>
-                <span className="hidden sm:block"><LogoTile size="h-12 w-12 rounded-[15px]" tile="h-11 w-11 rounded-xl" logo={34} /></span>
-                <span className="text-left">
-                  <span className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-extrabold leading-[1.1] tracking-[-0.01em] sm:text-[15px]">
-                    <span className="sm:hidden">{l.mobileTitle}</span>
-                    <span className="hidden sm:inline">{l.title}</span>
-                    <Sparkles size={14} className="text-[#8BE85A]" fill="currentColor" strokeWidth={0} aria-hidden="true" />
-                  </span>
-                  <span className="mt-[3px] flex items-center gap-1.5 whitespace-nowrap text-[10.5px] font-semibold opacity-85 sm:text-[11.5px]">
-                    <i className="h-[7px] w-[7px] rounded-full bg-[#6EE03A] shadow-[0_0_0_3px_rgba(110,224,58,.22)]" aria-hidden="true" />
-                    <span className="sm:hidden">{l.mobileSub}</span>
-                    <span className="hidden sm:inline">{l.sub}</span>
+              // 60px tall, like the logo tile, so the WhatsApp button above never shifts.
+              <span className="flex h-[60px] items-center rounded-[20px] border border-[#DCE7F5] bg-white pl-2 pr-[9px] text-left shadow-[0_10px_26px_-10px_rgba(8,22,45,.38)]">
+                <span className="flex w-[46px] shrink-0 justify-center sm:w-[50px]">
+                  <Image src="/hypercodeit.logo.webp" alt="" width={48} height={48} className="h-11 w-11 object-contain sm:h-12 sm:w-12" />
+                </span>
+                <span aria-hidden="true" className="ml-1 mr-2 h-7 w-px shrink-0 bg-[#DCE7F5] sm:ml-1.5 sm:mr-2.5" />
+                <span>
+                  <span className="block whitespace-nowrap text-[14px] font-bold leading-[19px] tracking-[-0.01em] text-[#0A1F6B] sm:text-[15px]">{l.title}</span>
+                  <span className="mt-0.5 flex items-center gap-[5px] whitespace-nowrap text-[11px] font-medium leading-4 text-[#4A5B78] sm:text-[12px]">
+                    <i className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#2FB344]" aria-hidden="true" />
+                    {l.sub}
                   </span>
                 </span>
-                <span aria-hidden="true" className="ml-1 hidden h-[34px] w-[34px] items-center justify-center rounded-full bg-white/15 sm:flex">
-                  <MessageCircle size={17} />
+                <span aria-hidden="true" className="ml-[9px] flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#145BFF] text-white sm:ml-3">
+                  <MessageSquareText size={20} />
                 </span>
-                <span aria-hidden="true" className="absolute inset-x-[22px] bottom-0 h-0.5 rounded-sm bg-[linear-gradient(120deg,#1F8BFF_0%,#48B900_100%)] opacity-95" />
               </span>
             )}
           </button>
