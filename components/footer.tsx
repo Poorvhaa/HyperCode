@@ -25,55 +25,60 @@ const footerLinkClass =
   'text-body-sm text-[#AFC0D7] hover:text-white transition-colors duration-200 inline-flex items-center py-0.5 min-h-[40px] sm:min-h-0';
 
 const socialLinkClass =
-  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-white/45 transition-colors duration-200 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A]';
+  'relative inline-flex h-[46px] w-[46px] shrink-0 rounded-lg transition duration-200 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A]';
+
+const socialLinks = [
+  {
+    href: 'https://www.linkedin.com/company/hypercode-llc/',
+    label: 'Connect with HyperCode on LinkedIn',
+    logo: '/images/social/linkedin.png',
+    // Official file is wider than it is tall: the ® sits to the right of the square.
+    width: 54,
+    // The "in" is transparent in the official file; white shows through it as on LinkedIn's own site.
+    whiteLetters: true,
+  },
+  {
+    href: 'https://www.instagram.com/hypercodeit?utm_source=qr',
+    label: 'Follow HyperCode on Instagram',
+    logo: '/images/social/instagram.png',
+    width: 46,
+    whiteLetters: false,
+  },
+  {
+    href: 'https://www.facebook.com/share/1HMv6H2YzC/?mibextid=wwXIfr',
+    label: 'HyperCode on Facebook',
+    logo: '/images/social/facebook.png',
+    width: 46,
+    whiteLetters: false,
+  },
+] as const;
 
 function SocialLinks() {
   return (
-    <div className="flex items-center gap-2">
-      <a
-        href="https://www.linkedin.com/company/hypercode-llc/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Connect with HyperCode on LinkedIn"
-        className={socialLinkClass}
-      >
-        <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-        </svg>
-      </a>
-      <a
-        href="https://www.instagram.com/hypercodeit?utm_source=qr"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Follow HyperCode on Instagram"
-        className={socialLinkClass}
-      >
-        <svg
-          className="h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+    <div className="flex items-center gap-4">
+      {socialLinks.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={link.label}
+          className={socialLinkClass}
         >
-          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-        </svg>
-      </a>
-      <a
-        href="https://www.facebook.com/share/1HMv6H2YzC/?mibextid=wwXIfr"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="HyperCode on Facebook"
-        className={socialLinkClass}
-      >
-        <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1V12h3v3h-3v6.95c4.56-.93 8-4.96 8-9.75z" />
-        </svg>
-      </a>
+          {link.whiteLetters && (
+            <span className="absolute inset-[3px] bg-white" aria-hidden="true" />
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={link.logo}
+            alt=""
+            width={link.width}
+            height={46}
+            className="relative h-[46px] max-w-none"
+            style={{ width: link.width }}
+          />
+        </a>
+      ))}
     </div>
   );
 }
