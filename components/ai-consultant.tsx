@@ -9,6 +9,7 @@ import { MessageCircle, Sparkles, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { getCopy } from './ai-consultant/copy';
 import { useCookieConsent } from '@/hooks/useCookieConsent';
+import WhatsAppButton from './whatsapp-button';
 
 const AIConsultantPanel = dynamic(() => import('./ai-consultant-panel'), {
   ssr: false,
@@ -132,6 +133,7 @@ export default function AIConsultant() {
 
       {!isOpen && (
         <div className="pointer-events-auto fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-4 flex flex-col items-end gap-2.5 sm:bottom-7 sm:right-6">
+          <WhatsAppButton />
           {showTip && !compact && !cookieNotice && (
             <div
               role="status"
