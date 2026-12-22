@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { HYPERCODE_BRAND, getEmailConfig } from '@/lib/email/config';
+import { getClientIp, isRateLimited } from '@/lib/security';
+import { EMAIL_SENDER_NAME, getEmailConfig } from '@/lib/email/config';
 import { sendEmail } from '@/lib/email/send';
 import { brandEmailLayout, officialFooterHtml, officialFooterText } from '@/lib/email/templates';
 import { maskContact } from '@/lib/chat/safety';
@@ -29,6 +31,14 @@ const emailSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    if (isRateLimited(`newsletter:${getClientIp(req)}`, 5, 60000).limited) {
+      console.warn('[Newsletter API] Rate limit exceeded');
+      return NextResponse.json(
+        { success: false, error: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const sanitizedBody = sanitizePayload(body);
     const validated = emailSchema.parse(sanitizedBody);
@@ -122,13 +132,13 @@ export async function POST(req: Request) {
 
     const delivery = await sendEmail({
       kind: 'customer',
-      fromName: HYPERCODE_BRAND,
+      fromName: EMAIL_SENDER_NAME,
       to: validated.email,
       replyTo: emailConfig.replyTo,
       subject,
       html: confirmEmailHtml,
       text: confirmEmailText,
-      idempotencyKey: `HC-NL-${Buffer.from(validated.email.toLowerCase()).toString('base64url').slice(0, 24)}`,
+      idempotencyKey: `HC-NL-${createHash('sha256').update(validated.email.toLowerCase()).digest('hex').slice(0, 32)}`,
     });
 
     if (delivery.status !== 'accepted') {

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { HYPERCODE_BRAND, getEmailConfig } from '@/lib/email/config';
+import { getClientIp, isRateLimited } from '@/lib/security';
+import { EMAIL_SENDER_NAME, getEmailConfig } from '@/lib/email/config';
 import { sendEmail } from '@/lib/email/send';
 import { brandEmailLayout, esc, officialFooterHtml, officialFooterText } from '@/lib/email/templates';
 import { maskContact } from '@/lib/chat/safety';
@@ -36,6 +37,14 @@ export async function POST(req: Request) {
   console.log('========================================');
 
   try {
+    if (isRateLimited(`careers:${getClientIp(req)}`, 5, 60000).limited) {
+      console.warn('[Careers API] Rate limit exceeded');
+      return NextResponse.json(
+        { success: false, error: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' },
+        { status: 429 }
+      );
+    }
+
     // 1. Check Supabase client initialization
     const supabaseServer = getSupabaseServer();
     if (!supabaseServer) {
@@ -113,7 +122,7 @@ export async function POST(req: Request) {
 
     if (uploadError) {
       console.error('[Careers API] ERROR: Supabase storage upload failed:', uploadError);
-      return NextResponse.json({ error: `Supabase Storage upload failed: ${uploadError.message}` }, { status: 500 });
+      return NextResponse.json({ error: 'Unable to upload your resume. Please try again.' }, { status: 500 });
     }
     console.log('[Careers API] SUCCESS: File uploaded successfully. Data:', uploadData);
 
@@ -272,7 +281,7 @@ ${officialFooterHtml(emailConfig.contactEmail, 'en')}`;
       const [adminRes, userRes] = await Promise.all([
         sendEmail({
           kind: 'internal',
-          fromName: HYPERCODE_BRAND,
+          fromName: EMAIL_SENDER_NAME,
           to: emailConfig.notificationTo,
           replyTo: email,
           subject: `NEW CAREER APPLICATION | HyperCode IT | ${name} - ${position}`,
@@ -283,7 +292,7 @@ ${officialFooterHtml(emailConfig.contactEmail, 'en')}`;
         emailConfig.customerConfirmationEnabled
           ? sendEmail({
               kind: 'customer',
-              fromName: HYPERCODE_BRAND,
+              fromName: EMAIL_SENDER_NAME,
               to: email,
               replyTo: emailConfig.replyTo,
               subject: userSubject,

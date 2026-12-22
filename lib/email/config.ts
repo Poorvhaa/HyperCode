@@ -12,6 +12,8 @@
  */
 export const HYPERCODE_EMAIL = 'hello@hypercodeit.com';
 export const HYPERCODE_BRAND = 'HyperCode IT';
+/** Display name on every outgoing email: "HyperCode <hello@hypercodeit.com>". */
+export const EMAIL_SENDER_NAME = 'HyperCode';
 export const SITE_URL = 'https://hypercodeit.com';
 export const EMAIL_LOGO_URL = 'https://www.hypercodeit.com/images/hypercode-logo-horizontal.png';
 
@@ -113,8 +115,14 @@ export function getEmailHealthSummary(): EmailHealthSummary {
   if (process.env.EMAIL_TRANSPORT === 'mock' && prod) {
     warnings.push('EMAIL_TRANSPORT=mock is ignored in production; remove it from Vercel Production env vars.');
   }
-  if (process.env.HYPERCODE_CONTACT_EMAIL && process.env.HYPERCODE_CONTACT_EMAIL.toLowerCase() !== HYPERCODE_EMAIL) {
-    warnings.push('Legacy HYPERCODE_CONTACT_EMAIL env var is still set; remove it to avoid confusion.');
+  if (config.sender.toLowerCase() !== HYPERCODE_EMAIL) {
+    warnings.push(`Sender is overridden to ${config.sender} instead of ${HYPERCODE_EMAIL}.`);
+  }
+  if (config.replyTo.toLowerCase() !== HYPERCODE_EMAIL) {
+    warnings.push(`Customer reply-to is overridden to ${config.replyTo} instead of ${HYPERCODE_EMAIL}.`);
+  }
+  for (const legacy of ['HYPERCODE_CONTACT_EMAIL', 'RESEND_FROM_EMAIL']) {
+    if (process.env[legacy]) warnings.push(`Legacy ${legacy} env var is set but no longer read; remove it to avoid confusion.`);
   }
 
   return {

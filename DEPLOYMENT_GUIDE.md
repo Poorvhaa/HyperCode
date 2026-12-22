@@ -305,7 +305,7 @@ BEGIN
       url := 'https://your-email-service.com/send',
       headers := '{"Content-Type":"application/json"}'::jsonb,
       body := jsonb_build_object(
-        'to', 'admin@hypercode.com',
+        'to', 'hello@hypercodeit.com',
         'subject', 'New Contact Form Submission',
         'name', NEW.name,
         'email', NEW.email,

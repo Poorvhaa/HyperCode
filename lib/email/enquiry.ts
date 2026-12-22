@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { referenceFor } from '@/lib/chat/leads';
 import { maskContact } from '@/lib/chat/safety';
-import { HYPERCODE_BRAND, getEmailConfig, isValidEmail } from './config';
+import { EMAIL_SENDER_NAME, getEmailConfig, isValidEmail } from './config';
 import { sendEmail, type DeliveryResult } from './send';
 import { renderCustomerEmail, renderInternalEmail, type EnquiryEmailData } from './templates';
 
@@ -32,7 +32,7 @@ export async function sendEnquiryEmails(data: EnquiryEmailData): Promise<Enquiry
   const [internalResult, customerResult] = await Promise.all([
     sendEmail({
       kind: 'internal',
-      fromName: HYPERCODE_BRAND,
+      fromName: EMAIL_SENDER_NAME,
       to: config.notificationTo,
       replyTo: customerAddress ?? undefined,
       ...internal,
@@ -41,7 +41,7 @@ export async function sendEnquiryEmails(data: EnquiryEmailData): Promise<Enquiry
     sendCustomer
       ? sendEmail({
           kind: 'customer',
-          fromName: HYPERCODE_BRAND,
+          fromName: EMAIL_SENDER_NAME,
           to: customerAddress,
           replyTo: config.replyTo,
           ...renderCustomerEmail(data, config.contactEmail),
