@@ -2,14 +2,16 @@
 
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
-import { Mail, Phone, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Phone, MapPin, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { EMAIL_REGEX } from '@/lib/validation';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { footerServicesList } from '@/lib/navigation-links';
 import { NewsletterMorphInput } from '@/components/ui/newsletter-morph-input';
-import { FooterOfficeMap } from '@/components/footer-office-map';
+
+const HYPERCODE_GOOGLE_URL =
+  'https://www.google.com/search?q=hypercode+llc&oq=hypercode+llc&gs_lcrp=EgZjaHJvbWUqBggAEEUYOzIGCAAQRRg7MgYIARBFGEHSAQgzNjMxajBqN6gCCLACAfEFYVG7B_yGZiY&sourceid=chrome&source=chrome.ob&ie=UTF-8';
 
 function FooterHeading({ children }: { children: ReactNode }) {
   return (
@@ -199,19 +201,36 @@ export function Footer() {
           <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
             <Link href="/" className="inline-flex w-fit rounded-md bg-white/[0.97] px-2.5 py-1.5" aria-label="HyperCode Home">
               <Image
-                src="/images/hypercode-logo-horizontal.png"
+                src="/hypercodeit.logo.webp"
                 alt="HyperCode Logo"
-                width={766}
-                height={160}
+                width={130}
+                height={100}
                 quality={100}
-                sizes="172px"
-                className="h-9 w-auto"
+                className="h-auto w-[88px] sm:w-[92px]"
+                priority
               />
             </Link>
 
-            <FooterOfficeMap locale={locale === 'es' ? 'es' : 'en'} />
+            <p className="max-w-[18rem] text-body-sm leading-snug text-[#AFC0D7] lg:max-w-none">{tf('tagline')}</p>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-[#AFC0D7]">
+            <div className="flex flex-col gap-1.5 text-body-sm text-[#AFC0D7]">
+              <a
+                href={HYPERCODE_GOOGLE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View HyperCode LLC on Google"
+                className="group inline-flex min-h-[40px] cursor-pointer items-start gap-2 rounded-md transition-colors duration-200 hover:text-[#5B9AFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A] sm:min-h-0"
+              >
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#5B9AFF] transition-colors duration-200 group-hover:text-[#7CB4FF]"
+                  aria-hidden="true"
+                />
+                <address className="not-italic leading-snug group-hover:underline underline-offset-2">
+                  <span className="block">2095 Hammond Dr, Suite C</span>
+                  <span className="block">Schaumburg, IL 60173</span>
+                  <span className="block">{tf('unitedStates')}</span>
+                </address>
+              </a>
               <a
                 href="tel:+12243519727"
                 className="inline-flex min-h-[40px] items-center gap-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A] sm:min-h-0"
