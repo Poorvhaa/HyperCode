@@ -25,31 +25,23 @@ const footerLinkClass =
   'text-body-sm text-[#AFC0D7] hover:text-white transition-colors duration-200 inline-flex items-center py-0.5 min-h-[40px] sm:min-h-0';
 
 const socialLinkClass =
-  'relative inline-flex h-[46px] w-[46px] shrink-0 rounded-lg transition duration-200 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A]';
+  'inline-flex h-12 w-12 shrink-0 rounded-[11px] shadow-[0_4px_10px_rgba(0,0,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9AFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071A3A]';
 
 const socialLinks = [
   {
     href: 'https://www.linkedin.com/company/hypercode-llc/',
     label: 'Connect with HyperCode on LinkedIn',
-    logo: '/images/social/linkedin.png',
-    // Official file is wider than it is tall: the ® sits to the right of the square.
-    width: 54,
-    // The "in" is transparent in the official file; white shows through it as on LinkedIn's own site.
-    whiteLetters: true,
+    logo: '/images/social/linkedin.svg',
   },
   {
     href: 'https://www.instagram.com/hypercodeit?utm_source=qr',
     label: 'Follow HyperCode on Instagram',
-    logo: '/images/social/instagram.png',
-    width: 46,
-    whiteLetters: false,
+    logo: '/images/social/instagram.svg',
   },
   {
     href: 'https://www.facebook.com/share/1HMv6H2YzC/?mibextid=wwXIfr',
     label: 'HyperCode on Facebook',
-    logo: '/images/social/facebook.png',
-    width: 46,
-    whiteLetters: false,
+    logo: '/images/social/facebook.svg',
   },
 ] as const;
 
@@ -65,18 +57,8 @@ function SocialLinks() {
           aria-label={link.label}
           className={socialLinkClass}
         >
-          {link.whiteLetters && (
-            <span className="absolute inset-[3px] bg-white" aria-hidden="true" />
-          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={link.logo}
-            alt=""
-            width={link.width}
-            height={46}
-            className="relative h-[46px] max-w-none"
-            style={{ width: link.width }}
-          />
+          <img src={link.logo} alt="" width={48} height={48} className="h-12 w-12" />
         </a>
       ))}
     </div>
