@@ -8,7 +8,9 @@ import { NewsletterForm } from '@/components/newsletter-form';
 import { db } from '@/lib/db';
 import { Suspense } from 'react';
 import { Link } from '@/i18n/routing';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -18,27 +20,24 @@ export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Insights' });
   const title = `${t('listingTitle')} | HyperCode`;
-  const description = t('subtitle');
+  // Shorter than the full subtitle so search results do not cut it off.
+  const description = locale === 'es'
+    ? 'Perspectivas de expertos y guías prácticas sobre IA, desarrollo de software, nube, datos, ciberseguridad y transformación digital.'
+    : 'Expert perspectives and practical guides covering AI, software development, cloud, data, cybersecurity and digital transformation.';
   const path = 'insights';
 
   return {
     title: { absolute: title },
     description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 
 export default async function InsightsPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   const t = await getTranslations('Insights');
   const tc = await getTranslations('Common');
@@ -131,6 +130,12 @@ export default async function InsightsPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left min-h-screen bg-dot-pattern">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'insights', meta.title.absolute, meta.description, 'CollectionPage'),
+          breadcrumbSchema(locale, [homeCrumb(locale), { name: t('breadcrumbLabel'), path: 'insights' }]),
+        ]}
+      />
       <Navigation />
 
       <section className="bg-white border-b border-slate-200 pt-[104px] pb-14 sm:pt-[116px] sm:pb-16 lg:pt-[124px] lg:pb-20">

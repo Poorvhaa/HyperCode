@@ -24,7 +24,7 @@ export default function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/^\/(en|es)(?=\/)/, '').replace(/^\/+|\/+$/g, '');
   if (GONE_PATHS.has(path)) {
     return new NextResponse(
-      '<!doctype html><html><head><meta name="robots" content="noindex"><title>410 Gone | HyperCode</title></head><body><h1>This page has been permanently removed.</h1><p><a href="https://hypercodeit.com/en">HyperCode home</a></p></body></html>',
+      '<!doctype html><html><head><meta name="robots" content="noindex"><title>410 Gone | HyperCode</title></head><body><h1>This page has been permanently removed.</h1><p><a href="https://www.hypercodeit.com/en">HyperCode home</a></p></body></html>',
       { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } }
     );
   }

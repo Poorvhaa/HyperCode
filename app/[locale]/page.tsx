@@ -1,7 +1,11 @@
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { setRequestLocale } from 'next-intl/server';
+import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
+import { JsonLd } from '@/components/json-ld';
+import { websiteSchema } from '@/lib/seo';
+import { buildAlternates } from '@/lib/site-url';
 import { getHomeContent } from '@/components/homepage-v2/content';
 import { HeroV2 } from '@/components/homepage-v2/hero-v2';
 import { ProductsSection } from '@/components/homepage-v2/products-section';
@@ -21,6 +25,12 @@ interface Props {
   params: Promise<{ locale: string }>;
 }
 
+// Title, description and social tags come from the layout defaults.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: buildAlternates(locale) };
+}
+
 export default async function Page({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -28,6 +38,8 @@ export default async function Page({ params }: Props) {
 
   return (
     <main className="relative w-full max-w-full min-w-0 overflow-x-hidden bg-[var(--landing-light)]">
+      <JsonLd schemas={[websiteSchema()]} />
+
       {/* Client theme observer to monitor scrolling states */}
       <ThemeObserver />
 

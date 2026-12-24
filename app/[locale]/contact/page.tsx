@@ -6,7 +6,9 @@ import { Mail, Clock, ArrowRight, Award, Shield } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { HeroBanner } from '@/components/hero-banner';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, officeSchemas, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 import { GENERAL_CONTACT } from '@/lib/offices';
 import { GlobalOffices } from './_components/global-offices';
 
@@ -17,27 +19,26 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const tc = await getTranslations({ locale, namespace: 'Common' });
-  const pageTitle = `HyperCode | Contact | General Inquiries & Partnerships`;
-  const pageDescription = "HyperCode can be contacted for general business inquiries, career questions, partnership proposals, and media requests. Headquartered in Schaumburg, IL.";
+  const isEs = locale === 'es';
+  const pageTitle = isEs
+    ? 'HyperCode | Contacto | Consultas Generales y Asociaciones'
+    : 'HyperCode | Contact | General Inquiries & Partnerships';
+  const pageDescription = isEs
+    ? 'Contacte a HyperCode para consultas comerciales, preguntas sobre carreras, propuestas de asociación y solicitudes de prensa. Con sede en Schaumburg, IL.'
+    : "HyperCode can be contacted for general business inquiries, career questions, partnership proposals, and media requests. Headquartered in Schaumburg, IL.";
 
   return {
     title: pageTitle,
     description: pageDescription,
     alternates: buildAlternates(locale, 'contact'),
-    openGraph: {
-      title: pageTitle,
-      description: pageDescription,
-      url: localeUrl(locale, 'contact'),
-      siteName: 'HyperCode',
-      locale: locale === 'en' ? 'en_US' : 'es_ES',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path: 'contact', title: pageTitle, description: pageDescription }),
   };
 }
 
 export default async function ContactPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   // Translations for English and Spanish
   const localTrans: Record<string, {
@@ -115,6 +116,13 @@ export default async function ContactPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left min-h-screen bg-dot-pattern">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'contact', meta.title, meta.description, 'ContactPage'),
+          breadcrumbSchema(locale, [homeCrumb(locale), { name: locale === 'es' ? 'Contacto' : 'Contact Us', path: 'contact' }]),
+          ...officeSchemas(),
+        ]}
+      />
       <Navigation />
 
       {/* Contact Reusable Hero Banner */}

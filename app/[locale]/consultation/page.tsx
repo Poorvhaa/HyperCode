@@ -4,7 +4,9 @@ import { Footer } from '@/components/footer';
 import { ConsultationForm } from '@/components/consultation-form';
 import { ConsultationSoftwarePreview } from '@/components/software/demo-engine/ConsultationSoftwarePreview';
 import { ShieldCheck, BarChart4, Users2, FileCode2 } from 'lucide-react';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { buildSocialMetadata, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -13,28 +15,27 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const tc = await getTranslations({ locale, namespace: 'Common' });
-  const title = `HyperCode | Schedule Consultation | Enterprise Solutions`;
-  const description = "Request a project consultation or staffing review with our practice directors and solutions architects. Headquartered in Schaumburg, IL.";
+  const isEs = locale === 'es';
+  const title = isEs
+    ? 'HyperCode | Programar Consulta | Soluciones Empresariales'
+    : 'HyperCode | Schedule Consultation | Enterprise Solutions';
+  const description = isEs
+    ? 'Solicite una consulta de proyecto o una revisión de personal con nuestros directores de práctica y arquitectos de soluciones. Con sede en Schaumburg, IL.'
+    : "Request a project consultation or staffing review with our practice directors and solutions architects. Headquartered in Schaumburg, IL.";
   const path = 'consultation';
 
   return {
     title,
     description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 
 export default async function ConsultationPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   // Translations for all 11 languages
   const localTrans: Record<string, {
@@ -110,6 +111,11 @@ export default async function ConsultationPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'consultation', meta.title, meta.description),
+        ]}
+      />
       <Navigation />
 
       {/* Hero Section */}

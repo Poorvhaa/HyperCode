@@ -16,7 +16,9 @@ import {
   Cpu 
 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { buildSocialMetadata, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -29,11 +31,11 @@ export async function generateMetadata({ params }: Props) {
   const seo = {
     en: {
       title: `HyperCode | IT & Non-IT Staffing & Augmentation | Talent Solutions`,
-      description: "Access pre-screened IT & Non-IT talent, contract placements, permanent hiring, staff augmentation, bulk hiring, and RPO solutions from HyperCode. Headquartered in Schaumburg, IL.",
+      description: "Access pre-screened IT & Non-IT talent: contract placements, permanent hiring, staff augmentation, bulk hiring and RPO solutions from HyperCode in Schaumburg, IL.",
     },
     es: {
       title: `HyperCode | Contratación de Personal de TI y No TI | Soluciones de Talento`,
-      description: "Acceda a personal de TI y No TI preseleccionado, contratación por contrato, contratación permanente, aumento de personal y soluciones de RPO. Con sede en Schaumburg, IL.",
+      description: "Acceda a personal de TI y No TI preseleccionado: contratación por contrato y permanente, aumento de personal y soluciones de RPO. Con sede en Schaumburg, IL.",
     }
   };
 
@@ -44,14 +46,7 @@ export async function generateMetadata({ params }: Props) {
     title: currentSeo.title,
     description: currentSeo.description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title: currentSeo.title,
-      description: currentSeo.description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title: currentSeo.title, description: currentSeo.description }),
   };
 }
 
@@ -73,6 +68,7 @@ const IconComponent = ({ name, size = 20, className = "" }: { name: string; size
 export default async function StaffingPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   // Translations for all languages
   const localTrans: Record<string, {
@@ -263,6 +259,11 @@ export default async function StaffingPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'staffing', meta.title, meta.description),
+        ]}
+      />
       <Navigation />
 
       {/* Hero Section */}

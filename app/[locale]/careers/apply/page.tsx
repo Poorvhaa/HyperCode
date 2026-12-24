@@ -4,7 +4,8 @@ import { Footer } from '@/components/footer';
 import { CareersForm } from '@/components/careers-form';
 import { ChevronLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { buildSocialMetadata } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -26,14 +27,7 @@ export async function generateMetadata({ params }: Props) {
       index: false,
       follow: true,
     },
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 

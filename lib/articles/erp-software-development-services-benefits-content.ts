@@ -599,7 +599,7 @@ ${toc}
 
   <ul class="hc-erp-list">
     <li>
-      <strong>Cloud-Native Architecture and DevOps:</strong> Transitioning from monolithic on-premises servers to cloud-native platforms enables distributed teams to access operational data securely from anywhere in the world. Leveraging containerized services (Docker/Kubernetes), managed serverless databases, and automated <a href="/services/cloud-devops">DevOps CI/CD deployment pipelines</a> guarantees high availability and rapid feature delivery. However, cloud adoption must be weighed against total infrastructure costs, regional data hosting regulations, and offline operational requirements.
+      <strong>Cloud-Native Architecture and DevOps:</strong> Transitioning from monolithic on-premises servers to cloud-native platforms enables distributed teams to access operational data securely from anywhere in the world. Leveraging containerized services (Docker/Kubernetes), managed serverless databases, and automated <a href="/solutions/infrastructure-automation">DevOps CI/CD deployment pipelines</a> guarantees high availability and rapid feature delivery. However, cloud adoption must be weighed against total infrastructure costs, regional data hosting regulations, and offline operational requirements.
     </li>
     <li>
       <strong>Artificial Intelligence and Machine Learning:</strong> Embedded AI algorithms empower ERPs to transition from reactive record-keeping to proactive decision support. Machine learning models analyze historical sales patterns to optimize reorder points, extract structured invoice data from scanned PDFs, detect fraudulent transaction anomalies, and predict shipping delays before they cascade. To ensure business trust, AI features must be anchored in verified data hygiene and provide transparent human-in-the-loop oversight.
@@ -843,7 +843,7 @@ ${toc}
         <strong>Schedule an Executive Strategy Session:</strong> Discuss your enterprise systems, legacy bottlenecks, and modernization roadmap directly with HyperCode leadership via our <a href="/consultation">Consultation Portal</a>.
       </li>
       <li>
-        <strong>Explore Related Capabilities:</strong> Discover our solutions for <a href="/services/custom-software-development">Custom Software Development</a>, <a href="/services/cloud-devops">Cloud & DevOps Modernization</a>, and <a href="/services/it-staffing">IT Staff Augmentation</a>.
+        <strong>Explore Related Capabilities:</strong> Discover our solutions for <a href="/solutions/custom-software-development">Custom Software Development</a>, <a href="/solutions/infrastructure-automation">Cloud & DevOps Modernization</a>, and <a href="/staffing">IT Staff Augmentation</a>.
       </li>
       <li>
         <strong>Read Related Insights:</strong>

@@ -2,7 +2,9 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { AboutClient } from '@/components/about/about-client';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -13,26 +15,23 @@ export async function generateMetadata({ params }: Props) {
   const tc = await getTranslations({ locale, namespace: 'Common' });
   const t = await getTranslations({ locale, namespace: 'About' });
   const pageTitle = `HyperCode | ${tc('about')}`;
-  const pageDescription = t('subtitle');
+  // Shorter than the on-page subtitle so search results do not cut it off.
+  const pageDescription = locale === 'es'
+    ? 'Consultoría y tecnología con sede en Schaumburg, Illinois, fundada en 2014: soluciones basadas en datos, tecnología moderna y talento especializado.'
+    : 'Technology consulting and engineering company based in Schaumburg, Illinois, founded in 2014: data-driven solutions, modern technology and specialized talent.';
   
   return {
     title: pageTitle,
     description: pageDescription,
     alternates: buildAlternates(locale, 'about'),
-    openGraph: {
-      title: pageTitle,
-      description: pageDescription,
-      url: localeUrl(locale, 'about'),
-      siteName: 'HyperCode',
-      locale: locale === 'en' ? 'en_US' : 'es_ES',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path: 'about', title: pageTitle, description: pageDescription }),
   };
 }
 
 export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   const t = await getTranslations('About');
   const tc = await getTranslations('Common');
@@ -89,6 +88,12 @@ export default async function AboutPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left min-h-screen flex flex-col justify-between">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'about', meta.title, meta.description, 'AboutPage'),
+          breadcrumbSchema(locale, [homeCrumb(locale), { name: locale === 'es' ? 'Nosotros' : 'About Us', path: 'about' }]),
+        ]}
+      />
       <Navigation />
       <div className="flex-grow">
         <AboutClient 

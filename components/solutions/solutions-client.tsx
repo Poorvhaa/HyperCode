@@ -564,6 +564,7 @@ function SolutionsPageContent() {
                                   </Link>
                                   <Link
                                     href={`/contact?service=${encodeURIComponent(srvTitle)}`}
+                                    aria-label={locale === 'es' ? `Contactar sobre ${srvTitle}` : `Contact us about ${srvTitle}`}
                                     className="p-1.5 bg-slate-50 hover:bg-royal-blue/10 text-slate-400 hover:text-royal-blue rounded-lg transition-colors border-none"
                                   >
                                     <ArrowUpRight size={14} />
@@ -625,6 +626,7 @@ function SolutionsPageContent() {
                                   </Link>
                                   <Link
                                     href={`/contact?service=${encodeURIComponent(srvTitle)}`}
+                                    aria-label={locale === 'es' ? `Contactar sobre ${srvTitle}` : `Contact us about ${srvTitle}`}
                                     className="p-1.5 bg-slate-50 hover:bg-royal-blue/10 text-slate-400 hover:text-royal-blue rounded-lg transition-colors border-none"
                                   >
                                     <ArrowUpRight size={12} />

@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { SolutionDetailPage } from '@/components/solution-detail-page';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { buildSocialMetadata } from '@/lib/seo';
 import { canonicalServiceSlug } from '@/lib/services-details';
 
 interface Props {
@@ -18,14 +19,7 @@ export async function generateMetadata({ params }: Props) {
     title,
     description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 

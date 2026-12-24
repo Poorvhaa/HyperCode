@@ -21,7 +21,9 @@ import {
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { HeroBanner } from '@/components/hero-banner';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -39,20 +41,14 @@ export async function generateMetadata({ params }: Props) {
     title,
     description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 
 export default async function CareersPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   const t = await getTranslations('Careers');
   const tc = await getTranslations('Common');
@@ -385,6 +381,12 @@ export default async function CareersPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left min-h-screen bg-dot-pattern">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'careers', meta.title, meta.description),
+          breadcrumbSchema(locale, [homeCrumb(locale), { name: locale === 'es' ? 'Carreras' : 'Careers', path: 'careers' }]),
+        ]}
+      />
       <Navigation />
 
       {/* Careers Reusable Hero Banner */}

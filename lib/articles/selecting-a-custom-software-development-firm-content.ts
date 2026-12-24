@@ -538,7 +538,7 @@ ${toc}
     <li><strong>Discovery &amp; Architecture Workflows:</strong> Ask to review actual deliverables from a prior discovery phase—such as system flowcharts, database schemas, and requirement specifications.</li>
     <li><strong>Handling Scope &amp; Technical Roadblocks:</strong> Inquire how the firm handled unexpected integration failures, legacy data anomalies, or shifting business requirements on previous engagements.</li>
     <li><strong>Code Quality &amp; IP Ownership:</strong> Confirm that 100% of the custom source code, documentation, and infrastructure configuration files belong to your organization without proprietary licensing hooks.</li>
-    <li><strong>Deployment &amp; Hosting Architecture:</strong> Verify that software environments (development, staging, production) are deployed within your own cloud accounts (<a href="/solutions/cloud-infrastructure-management">AWS, Azure, Google Cloud</a>) under your direct governance.</li>
+    <li><strong>Deployment &amp; Hosting Architecture:</strong> Verify that software environments (development, staging, production) are deployed within your own cloud accounts (<a href="/solutions/infrastructure-automation">AWS, Azure, Google Cloud</a>) under your direct governance.</li>
     <li><strong>Acceptance Criteria &amp; Milestones:</strong> Ensure contracts define unambiguous acceptance criteria tied to working software demonstrations rather than estimated calendar hours.</li>
   </ul>
 

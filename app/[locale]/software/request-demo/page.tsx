@@ -3,8 +3,9 @@ import { Mail, Phone, MapPin, ShieldCheck } from 'lucide-react';
 import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { getDemoSoftwareOptions } from '@/lib/software/catalog';
-import { breadcrumbSchema, buildSoftwareMetadata, jsonLd, type Crumb } from '@/lib/software/seo';
+import { breadcrumbSchema, buildSoftwareMetadata, jsonLd, webPageSchema, type Crumb } from '@/lib/software/seo';
 import { GENERAL_CONTACT, OFFICIAL_OFFICES } from '@/lib/offices';
+import { localeUrl } from '@/lib/site-url';
 import { SoftwareBreadcrumbs } from '@/components/software/software-breadcrumbs';
 import { DemoRequestForm } from '@/components/software/demo-request-form';
 
@@ -12,14 +13,18 @@ interface Props {
   params: Promise<{ locale: string }>;
 }
 
+const TITLE = 'Request a Free Software Demo | HyperCode';
+const DESCRIPTION =
+  'Request a free demo of HyperCode Retail ERP, Distribution ERP, Manufacturing ERP, Healthcare PMS or industry-specific business software, tailored to your workflows.';
+
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   return buildSoftwareMetadata({
     locale,
     path: 'software/request-demo',
-    title: 'Request a Free Software Demo | HyperCode',
-    description:
-      'Request a free demo of HyperCode Retail ERP, Distribution ERP, Manufacturing ERP, Healthcare PMS or industry-specific business software, tailored to your workflows.',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: localeUrl(locale, 'software/opengraph-image'), width: 1200, height: 630, alt: 'HyperCode business software solutions' }],
   });
 }
 
@@ -37,6 +42,7 @@ export default async function RequestDemoPage({ params }: Props) {
   return (
     <main className="relative w-full max-w-full min-w-0 overflow-x-hidden bg-[#F8FAFC]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema(locale, crumbs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(webPageSchema(locale, 'software/request-demo', TITLE, DESCRIPTION)) }} />
       <Navigation />
 
       <section aria-labelledby="request-demo-title" className="relative overflow-hidden bg-[#030A14] text-white">

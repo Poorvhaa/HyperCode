@@ -10,7 +10,9 @@ import AIConsultant from '@/components/ai-consultant'
 import { CookieProvider } from '@/components/CookieProvider'
 import { CookieBanner } from '@/components/CookieBanner'
 import { CookiePreferencesModal } from '@/components/CookiePreferencesModal'
-import { SITE_URL, localeUrl, localeAlternates, buildAlternates, absoluteUrl } from '@/lib/site-url'
+import { SITE_URL } from '@/lib/site-url'
+import { buildSocialMetadata, organizationSchema } from '@/lib/seo'
+import { JsonLd } from '@/components/json-ld'
 import { getPortfolioNav } from '@/lib/software/portfolio'
 import { SoftwareNavProvider } from '@/components/software/software-nav-context'
 
@@ -43,8 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   // Custom SEO titles and descriptions mapped for 2 languages
   const seoMap: Record<string, { title: string; desc: string; keywords: string[] }> = {
     en: {
-      title: "HyperCode | AI Solutions | IT & Non-IT Staffing | Web Development| Custom Software Development| Digital Transformation| AI Automation| Enterprise Consulting| Business Process Automation",
-      desc: "HyperCode provides AI Solutions, IT & Non-IT Staffing, Custom Software Development, Web Development, Digital Transformation, AI Automation, Enterprise Consulting, and Business Process Automation.",
+      title: "HyperCode | AI Solutions, Custom Software & IT Staffing",
+      desc: "HyperCode provides AI solutions, custom software and web development, IT & Non-IT staffing, digital transformation and business process automation.",
       keywords: [
         "AI Solutions",
         "IT & Non-IT Staffing",
@@ -71,8 +73,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       ]
     },
     es: {
-      title: "HyperCode | Soluciones de IA | Contratación de Personal de TI y No TI | Desarrollo Web",
-      desc: "HyperCode ofrece Soluciones de IA, Contratación de Personal de TI y No TI, Desarrollo de Software Personalizado, Desarrollo Web, Transformación Digital, Automatización de IA, Consultoría Empresarial y Automatización de Procesos de Negocio.",
+      title: "HyperCode | Soluciones de IA, Software a Medida y Personal de TI",
+      desc: "HyperCode ofrece soluciones de IA, software a medida, desarrollo web, personal de TI y No TI, transformación digital y automatización de procesos.",
       keywords: [
         "Soluciones de IA",
         "Contratación de Personal de TI y No TI",
@@ -110,20 +112,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     },
     description: currentSeo.desc,
     generator: 'v0.app',
-    alternates: buildAlternates(locale),
-    openGraph: {
-      title: currentSeo.title,
-      description: currentSeo.desc,
-      url: localeUrl(locale),
-      siteName: 'HyperCode',
-      locale: locale === 'en' ? 'en_US' : `${locale}_${locale.toUpperCase()}`,
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: currentSeo.title,
-      description: currentSeo.desc,
-    },
+    // No canonical here: child routes and 404 pages would inherit the homepage URL.
+    ...buildSocialMetadata({ locale, title: currentSeo.title, description: currentSeo.desc }),
   };
 }
 
@@ -153,44 +143,6 @@ export default async function RootLayout({ children, params }: LayoutProps) {
 
   const jsonLdDescription = descriptionMap[locale] || descriptionMap.en;
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Corporation',
-    'name': 'HyperCode LLC',
-    'legalName': 'HyperCode LLC',
-    'foundingDate': '2014',
-    'url': localeUrl(locale),
-    'logo': absoluteUrl('/hypercodeit.logo.png'),
-    'description': jsonLdDescription,
-    'address': {
-      '@type': 'PostalAddress',
-      'addressLocality': 'Schaumburg',
-      'addressRegion': 'IL',
-      'postalCode': '60173',
-      'addressCountry': 'US'
-    },
-    'contactPoint': {
-      '@type': 'ContactPoint',
-      'telephone': '+1 (224) 351-9727',
-      'contactType': 'customer service',
-      'areaServed': 'US',
-      'availableLanguage': ['en', 'es']
-    },
-    'sameAs': [
-      'https://www.linkedin.com/company/hypercode-llc/'
-    ],
-    'knowsAbout': [
-      'AI Solutions',
-      'IT & Non-IT Staffing',
-      'Web Development',
-      'Custom Software Development',
-      'Digital Transformation',
-      'Enterprise AI',
-      'Technology Consulting',
-      'Recruitment Services'
-    ]
-  };
-
   return (
     <html lang={locale} dir="ltr" className={`${geistSans.variable} ${geistMono.variable} bg-background`}>
       <head />
@@ -207,10 +159,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
             gtag('config', 'G-343HPGGDKS');
           `}
         </Script>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd schemas={[organizationSchema(jsonLdDescription)]} />
         <NextIntlClientProvider messages={messages} locale={locale}>
           <CookieProvider>
             <SoftwareNavProvider value={getPortfolioNav()}>{children}</SoftwareNavProvider>

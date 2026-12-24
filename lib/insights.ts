@@ -679,6 +679,7 @@ export const articles: Article[] = [
     title: 'AI in Healthcare: How Intelligent Automation Is Transforming Enterprise Healthcare Operations',
     excerpt: 'A practical enterprise guide to healthcare AI automation, secure architecture, governance, clinical support, predictive analytics, and responsible implementation.',
     date: 'August 28, 2026',
+    publishedIso: '2026-08-28',
     category: 'AI',
     readTime: '18 min read',
     author: {

@@ -12,6 +12,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import { localeUrl, localeAlternates, absoluteUrl } from '@/lib/site-url';
+import { breadcrumbSchema, homeCrumb, organizationRef } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 import { ArticleBrandLogo } from '@/components/article-brand-logo';
 
 const ALLOWED_ARTICLE_SLUGS = new Set([
@@ -218,14 +220,11 @@ export default async function ArticlePage({ params }: PageProps) {
         description: seoDescription || article.excerpt,
         datePublished: publishedIso,
         dateModified: modifiedIso || publishedIso,
-        author: {
-          '@type': article.author.name.startsWith('HyperCode') ? 'Organization' : 'Person',
-          name: article.author.name,
-          ...(article.author.name.startsWith('HyperCode') ? { url: localeUrl(locale) } : {}),
-        },
+        author: article.author.name.startsWith('HyperCode')
+          ? { ...organizationRef, name: article.author.name }
+          : { '@type': 'Person', name: article.author.name },
         publisher: {
-          '@type': 'Organization',
-          name: 'HyperCode LLC',
+          ...organizationRef,
           logo: {
             '@type': 'ImageObject',
             url: absoluteUrl('/hypercodeit.logo.png'),
@@ -249,23 +248,25 @@ export default async function ArticlePage({ params }: PageProps) {
       }
     : null;
 
+  // Article bodies contain locale-less links ("/consultation") that would otherwise go through a redirect.
+  const contentHtml = article.content.replace(/href="\/(?!\/|(?:en|es|images|legal)(?:[\/"?#]))/g, `href="/${locale}/`);
+
   const heroImage = ('heroImage' in article && article.heroImage) || article.image;
   const heroImageAlt = ('heroImage' in article && article.heroImage && article.heroImageAlt) || article.imageAlt || article.title;
 
   return (
     <main className="relative w-full bg-white text-left">
-      {articleJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
-        />
-      )}
-      {faqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-      )}
+      <JsonLd
+        schemas={[
+          ...(articleJsonLd ? [articleJsonLd] : []),
+          ...(faqJsonLd ? [faqJsonLd] : []),
+          breadcrumbSchema(locale, [
+            homeCrumb(locale),
+            { name: tInsights('breadcrumbLabel'), path: 'insights' },
+            { name: article.title, path: `insights/${article.slug}` },
+          ]),
+        ]}
+      />
       <Navigation />
 
       {/* Hero Header Section */}
@@ -407,7 +408,7 @@ export default async function ArticlePage({ params }: PageProps) {
             <div className="flex-1 min-w-0 space-y-12">
               <div 
                 className="space-y-6 text-slate-700 text-sm sm:text-base leading-relaxed font-medium [&>p]:leading-relaxed [&>p]:mb-6 [&>p]:max-w-[880px] [&>ul]:max-w-[880px] [&>ol]:max-w-[880px] [&>blockquote]:max-w-[880px] [&>h2]:text-xl [&>h2]:font-extrabold [&>h2]:text-slate-900 [&>h2]:mt-8 [&>h2]:mb-4 [&>h2]:max-w-[920px] [&>h3]:text-lg [&>h3]:font-bold [&>h3]:text-slate-900 [&>h3]:mt-6 [&>h3]:mb-3 [&>h3]:max-w-[920px] [&>blockquote]:pl-4 [&>blockquote]:border-l-4 [&>blockquote]:border-royal-blue [&>blockquote]:italic [&>blockquote]:text-slate-850 [&>blockquote]:my-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:space-y-2 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:space-y-2 [&>li]:pl-1 [&>em]:text-slate-800 [&>p>strong]:text-slate-800 [&>figure]:my-8 [&>table]:w-full [&_a]:text-royal-blue [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-2"
-                dangerouslySetInnerHTML={{ __html: article.content }}
+                dangerouslySetInnerHTML={{ __html: contentHtml }}
               />
 
               {/* Author Bio Card */}

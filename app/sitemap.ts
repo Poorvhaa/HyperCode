@@ -26,14 +26,20 @@ function buildUrl(locale: string, path: string): string {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+  // lastmod is only sent where a real content date exists. Stamping every URL with the
+  // build time told crawlers the whole site changed on each deploy.
+  const articleDates = articles
+    .map((article) => article.modifiedIso || article.publishedIso)
+    .filter((date): date is string => Boolean(date))
+    .sort();
+  const latestArticle = articleDates.at(-1);
   const entries: MetadataRoute.Sitemap = [];
 
   for (const locale of routing.locales) {
     for (const path of STATIC_PATHS) {
       entries.push({
         url: buildUrl(locale, path),
-        lastModified: now,
+        ...(path === 'insights' && latestArticle ? { lastModified: new Date(`${latestArticle}T12:00:00Z`) } : {}),
         changeFrequency: path === '' ? 'weekly' : 'monthly',
         priority: path === '' ? 1 : path === 'solutions' ? 0.9 : 0.8,
       });
@@ -50,7 +56,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     for (const slug of solutionSlugs) {
       entries.push({
         url: buildUrl(locale, `solutions/${slug}`),
-        lastModified: now,
         changeFrequency: 'monthly',
         priority: 0.85,
       });
@@ -59,12 +64,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Software pages: only locales with approved software copy (English for now).
   for (const locale of SOFTWARE_INDEXED_LOCALES) {
-    entries.push({ url: buildUrl(locale, 'software'), lastModified: now, changeFrequency: 'weekly', priority: 0.9 });
-    entries.push({ url: buildUrl(locale, 'software/request-demo'), lastModified: now, changeFrequency: 'monthly', priority: 0.6 });
+    entries.push({ url: buildUrl(locale, 'software'), changeFrequency: 'weekly', priority: 0.9 });
+    entries.push({ url: buildUrl(locale, 'software/request-demo'), changeFrequency: 'monthly', priority: 0.6 });
     for (const slug of getSoftwarePageSlugs()) {
       entries.push({
         url: buildUrl(locale, `software/${slug}`),
-        lastModified: now,
         changeFrequency: 'monthly',
         priority: slug === 'healthcare-pms' ? 0.9 : 0.8,
       });
@@ -77,7 +81,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       const articleDate = article.modifiedIso || article.publishedIso;
       entries.push({
         url: buildUrl(locale, `insights/${article.slug}`),
-        lastModified: articleDate ? new Date(`${articleDate}T12:00:00Z`) : now,
+        ...(articleDate ? { lastModified: new Date(`${articleDate}T12:00:00Z`) } : {}),
         changeFrequency: 'monthly',
         priority: 0.7,
       });

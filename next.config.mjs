@@ -10,6 +10,17 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async headers() {
+    // Vercel deployment URLs serve a copy of the site; keep them out of search results.
+    // The production domains do not match this rule.
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+    ];
+  },
   async redirects() {
     const retiredSolutionSlugs = {
       'ai-automation': 'ai-workflow-automation',

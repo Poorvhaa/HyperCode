@@ -267,7 +267,7 @@ ${toc}
         </div>
         <p>The roadmap requires specialized technical depth or niche domain expertise that is not currently present within the internal engineering organization.</p>
         <ul class="hc-sita-dual-list">
-          <li>Advanced <a href="/solutions/cloud-infrastructure-management">cloud engineering &amp; Kubernetes</a> platform design</li>
+          <li>Advanced <a href="/solutions/infrastructure-automation">cloud engineering &amp; Kubernetes</a> platform design</li>
           <li>Modern CI/CD automation &amp; infrastructure-as-code tooling</li>
           <li>Large-scale data pipelines, ETL, and analytical warehouses</li>
           <li>Automated QA test harnesses and enterprise security compliance</li>

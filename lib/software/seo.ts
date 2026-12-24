@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { localeUrl, localeAlternates } from '@/lib/site-url';
+import { organizationRef } from '@/lib/seo';
 import type { SoftwareFaq } from './types';
 
 /**
@@ -19,22 +20,26 @@ export function buildSoftwareMetadata({
   title,
   description,
   keywords,
+  images,
 }: {
   locale: string;
   path: string;
   title: string;
   description: string;
   keywords?: string[];
+  /** Only for pages without their own opengraph-image file; an `images` key, even undefined, disables that file. */
+  images?: Array<{ url: string; width: number; height: number; alt: string }>;
 }): Metadata {
   const indexed = isSoftwareLocaleIndexed(locale);
-  const canonical = localeUrl(indexed ? locale : 'en', path);
   return {
     title,
     description,
     keywords: keywords?.length ? keywords : undefined,
     alternates: {
-      canonical,
-      languages: localeAlternates(path, [...SOFTWARE_INDEXED_LOCALES]),
+      // Non-indexed pages keep a self canonical: noindex combined with a canonical
+      // to another URL sends search engines two conflicting instructions.
+      canonical: localeUrl(locale, path),
+      languages: indexed ? localeAlternates(path, [...SOFTWARE_INDEXED_LOCALES]) : undefined,
     },
     robots: indexed ? undefined : { index: false, follow: true },
     openGraph: {
@@ -44,46 +49,18 @@ export function buildSoftwareMetadata({
       siteName: 'HyperCode',
       locale: locale === 'es' ? 'es_ES' : 'en_US',
       type: 'website',
+      ...(images ? { images } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      ...(images ? { images } : {}),
     },
   };
 }
 
-export interface Crumb {
-  name: string;
-  /** Locale-less path, e.g. "/software/retail". */
-  path: string;
-}
-
-export function breadcrumbSchema(locale: string, crumbs: Crumb[]) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((crumb, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: crumb.name,
-      item: localeUrl(locale, crumb.path),
-    })),
-  };
-}
-
-export function webPageSchema(locale: string, path: string, name: string, description: string) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name,
-    description,
-    url: localeUrl(locale, path),
-    inLanguage: locale === 'es' ? 'es' : 'en',
-    isPartOf: { '@type': 'WebSite', name: 'HyperCode', url: 'https://hypercodeit.com' },
-    publisher: { '@type': 'Organization', name: 'HyperCode', url: 'https://hypercodeit.com' },
-  };
-}
+export { breadcrumbSchema, jsonLd, webPageSchema, type Crumb } from '@/lib/seo';
 
 export function faqSchema(faqs: SoftwareFaq[]) {
   return {
@@ -118,11 +95,6 @@ export function softwareApplicationSchema(input: {
     url: input.url,
     applicationCategory: input.applicationCategory,
     operatingSystem: input.operatingSystem,
-    publisher: { '@type': 'Organization', name: 'HyperCode', url: 'https://hypercodeit.com' },
+    publisher: organizationRef,
   };
-}
-
-/** Serialises JSON-LD safely for a <script> tag. */
-export function jsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
 }

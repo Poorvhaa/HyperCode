@@ -12,17 +12,19 @@ function getLogo(): Promise<string> {
   return logoDataUrl;
 }
 
-/** Branded social image for /software pages (original logo, unmodified). */
+/** Branded social image, used by /software and as the site default (original logo, unmodified). */
 export async function renderSoftwareOgImage({
   eyebrow,
   title,
   subtitle,
   accent = '#25B5FF',
+  footer = 'hypercodeit.com/software',
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
   accent?: string;
+  footer?: string;
 }) {
   const logo = await getLogo();
   return new ImageResponse(
@@ -54,7 +56,7 @@ export async function renderSoftwareOgImage({
           <div style={{ display: 'flex', fontSize: 28, lineHeight: 1.4, color: '#A9B9CC', maxWidth: 980 }}>{subtitle}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 24, color: '#8FA3BA' }}>
-          <div style={{ display: 'flex' }}>hypercodeit.com/software</div>
+          <div style={{ display: 'flex' }}>{footer}</div>
           <div style={{ display: 'flex', height: 8, width: 240, borderRadius: 8, background: 'linear-gradient(90deg, #145BFF, #25B5FF, #48B900)' }} />
         </div>
       </div>

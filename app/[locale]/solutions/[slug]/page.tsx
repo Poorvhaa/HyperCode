@@ -4,6 +4,9 @@ import { getServiceDetails, SERVICE_REGISTRY, canonicalServiceSlug } from '@/lib
 import { routing } from '@/i18n/routing';
 import { notFound } from 'next/navigation';
 import { localeUrl, localeAlternates, absoluteUrl } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, organizationRef, webPageSchema } from '@/lib/seo';
+import { OFFICIAL_OFFICES } from '@/lib/offices';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string; slug: string }>;
@@ -22,6 +25,11 @@ export function generateStaticParams() {
   return paths;
 }
 
+/** The page copy lowercases the service name ("ai consulting"); search snippets keep the proper form. */
+function serviceDescription(details: { title: string; description: string; metaDescription?: string }): string {
+  return (details.metaDescription || details.description).replace(details.title.toLowerCase(), () => details.title);
+}
+
 export async function generateMetadata({ params }: Props) {
   const { locale, slug } = await params;
   const tc = await getTranslations({ locale, namespace: 'Common' });
@@ -36,7 +44,7 @@ export async function generateMetadata({ params }: Props) {
   const pageTitle = slug === 'local-seo'
     ? (locale === 'es' ? 'Servicios de SEO, AEO y GEO | HyperCode' : 'SEO, AEO & GEO Services | HyperCode')
     : `HyperCode | ${details.title}`;
-  const pageDescription = details.metaDescription || details.description;
+  const pageDescription = serviceDescription(details);
   const canonicalPath = `solutions/${canonicalServiceSlug(slug)}`;
   return {
     title: pageTitle,
@@ -45,28 +53,18 @@ export async function generateMetadata({ params }: Props) {
       canonical: localeUrl(locale, canonicalPath),
       languages: localeAlternates(canonicalPath),
     },
-    openGraph: {
+    ...buildSocialMetadata({
+      locale,
+      path: canonicalPath,
       title: pageTitle,
       description: pageDescription,
-      url: localeUrl(locale, canonicalPath),
-      siteName: 'HyperCode',
-      locale: locale === 'en' ? 'en_US' : 'es_ES',
-      type: 'website',
-      images: [
-        {
-          url: details.heroImage,
-          width: 1200,
-          height: 630,
-          alt: details.title,
-        }
-      ]
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: pageTitle,
-      description: pageDescription,
-      images: [details.heroImage]
-    }
+      image: {
+        url: details.heroImage.startsWith('/') ? absoluteUrl(details.heroImage) : details.heroImage,
+        // Local service artwork is 1200x900.
+        ...(details.heroImage.startsWith('/images/services/') ? { width: 1200, height: 900 } : {}),
+        alt: details.title,
+      },
+    }),
   };
 }
 
@@ -80,64 +78,32 @@ export default async function DynamicServicePage({ params }: Props) {
     notFound();
   }
 
-  // Generate breadcrumb schema
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    'itemListElement': [
-      {
-        '@type': 'ListItem',
-        'position': 1,
-        'name': locale === 'es' ? 'Inicio' : 'Home',
-        'item': localeUrl(locale)
-      },
-      {
-        '@type': 'ListItem',
-        'position': 2,
-        'name': locale === 'es' ? 'Soluciones' : 'Solutions',
-        'item': localeUrl(locale, 'solutions')
-      },
-      {
-        '@type': 'ListItem',
-        'position': 3,
-        'name': details.title,
-        'item': localeUrl(locale, `solutions/${canonicalServiceSlug(slug)}`)
-      }
-    ]
-  };
-
-  // Generate service schema
+  const canonicalPath = `solutions/${canonicalServiceSlug(slug)}`;
+  const crumbs = [
+    homeCrumb(locale),
+    { name: locale === 'es' ? 'Soluciones' : 'Solutions', path: 'solutions' },
+    { name: details.title, path: canonicalPath },
+  ];
   const serviceSchema = {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    'name': details.title,
-    'serviceType': details.title,
-    'provider': {
-      '@type': 'LocalBusiness',
-      'name': 'HyperCode',
-      'image': absoluteUrl('/icon.svg'),
-      'telephone': '+1 (224) 351-9727',
-      'address': {
-        '@type': 'PostalAddress',
-        'addressLocality': 'Schaumburg',
-        'addressRegion': 'IL',
-        'postalCode': '60173',
-        'addressCountry': 'US'
-      }
-    },
-    'areaServed': 'US',
-    'description': details.description
+    '@id': `${localeUrl(locale, canonicalPath)}#service`,
+    name: details.title,
+    serviceType: details.title,
+    url: localeUrl(locale, canonicalPath),
+    provider: organizationRef,
+    areaServed: OFFICIAL_OFFICES.map((office) => ({ '@type': 'Country', name: office.countryLabel.en })),
+    description: serviceDescription(details),
   };
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+      <JsonLd
+        schemas={[
+          breadcrumbSchema(locale, crumbs),
+          webPageSchema(locale, canonicalPath, details.title, serviceDescription(details)),
+          serviceSchema,
+        ]}
       />
       <SolutionDetailPage locale={locale} pageKey={slug} />
     </>

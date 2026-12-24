@@ -3,7 +3,9 @@ import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { FileDown, Calendar, ChevronRight, Shield } from 'lucide-react';
 import { HeroBanner } from '@/components/hero-banner';
-import { buildAlternates, localeUrl } from '@/lib/site-url';
+import { buildAlternates } from '@/lib/site-url';
+import { breadcrumbSchema, buildSocialMetadata, homeCrumb, webPageSchema } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -20,20 +22,14 @@ export async function generateMetadata({ params }: Props) {
     title,
     description,
     alternates: buildAlternates(locale, path),
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale, path),
-      siteName: 'HyperCode',
-      locale: locale === 'es' ? 'es_US' : 'en_US',
-      type: 'website',
-    },
+    ...buildSocialMetadata({ locale, path, title, description }),
   };
 }
 
 export default async function PrivacyPolicyPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const meta = await generateMetadata({ params });
 
   const t = await getTranslations('PrivacyPolicy');
 
@@ -56,6 +52,12 @@ export default async function PrivacyPolicyPage({ params }: Props) {
 
   return (
     <main className="relative w-full bg-white text-left">
+      <JsonLd
+        schemas={[
+          webPageSchema(locale, 'PP', meta.title, meta.description),
+          breadcrumbSchema(locale, [homeCrumb(locale), { name: t('title'), path: 'PP' }]),
+        ]}
+      />
       <Navigation />
 
       {/* Privacy Policy Reusable Hero Banner */}
